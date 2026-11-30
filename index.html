@@ -1,0 +1,2915 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SITF - Sistema de Inventario y Trazabilidad FrutalSur</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; background-color: #f1f5f9; color: #0f172a; }
+    .industrial-btn { transition: all 0.15s ease; }
+    .industrial-btn:active { transform: scale(0.98); }
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #e2e8f0; }
+    ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+    @media print {
+      body * { visibility: hidden; }
+      #printable-label, #printable-label * { visibility: visible; }
+      #printable-label { position: fixed; left: 0; top: 0; width: 100%; }
+    }
+  </style>
+</head>
+<body class="h-screen flex flex-col overflow-hidden select-none sm:select-auto">
+
+  <!-- TOAST NOTIFICATION CONTAINER (Reemplaza alert()) -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-3 max-w-md w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- MODAL: GUÍA DE EVALUACIÓN 23 HU POR SPRINT -->
+  <div id="modal-guia" class="fixed inset-0 bg-slate-900/75 z-50 hidden flex items-center justify-center p-4 backdrop-blur-sm">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-5xl w-full max-h-[90vh] flex flex-col overflow-hidden border border-slate-200">
+      <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="bg-emerald-600 p-2 rounded-lg"><i class="fa-solid fa-graduation-cap text-xl"></i></div>
+          <div>
+            <h2 class="text-lg font-bold">Guía de Defensa Académica — 23 Historias de Usuario por Sprint</h2>
+            <p class="text-xs text-slate-300">FrutalSur Packing (SITF) · Manuel Farías & Angelo Cisterna · Duoc UC</p>
+          </div>
+        </div>
+        <button onclick="toggleModal('modal-guia', false)" class="text-slate-300 hover:text-white p-2 rounded-lg bg-slate-800">
+          <i class="fa-solid fa-xmark text-xl"></i>
+        </button>
+      </div>
+      <div class="p-6 overflow-y-auto space-y-6">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-4">
+            <span class="inline-block px-2.5 py-1 bg-emerald-700 text-white text-xs font-bold rounded-md mb-2">SPRINT 1 (5 HU · 24 pts)</span>
+            <h3 class="font-bold text-slate-900">Seguridad, Bloqueos y Trazabilidad</h3>
+            <p class="text-xs text-slate-600 mt-1">Prioridad máxima: evitar despachos erróneos y garantizar rastreo completo ante auditorías SAG.</p>
+          </div>
+          <div class="bg-blue-50 border border-blue-200 rounded-xl p-4">
+            <span class="inline-block px-2.5 py-1 bg-blue-700 text-white text-xs font-bold rounded-md mb-2">SPRINT 2 (14 HU · 68 pts)</span>
+            <h3 class="font-bold text-slate-900">Operación Core de Planta y Exportador</h3>
+            <p class="text-xs text-slate-600 mt-1">Flujo punta a punta: maestros, recepción, calidad, proceso, pallets, bodega, despachos y portal cliente.</p>
+          </div>
+          <div class="bg-amber-50 border border-amber-200 rounded-xl p-4">
+            <span class="inline-block px-2.5 py-1 bg-amber-700 text-white text-xs font-bold rounded-md mb-2">SPRINT 3 (4 HU · 28 pts)</span>
+            <h3 class="font-bold text-slate-900">Inteligencia, Etiquetado y Offline</h3>
+            <p class="text-xs text-slate-600 mt-1">Alertas tempranas, informes gerenciales, reimpresión auditada de etiquetas y captura offline en huerto.</p>
+          </div>
+        </div>
+        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-slate-100 text-slate-700 font-bold uppercase text-xs">
+              <tr>
+                <th class="px-4 py-3">HU / Jira</th>
+                <th class="px-4 py-3">Sprint</th>
+                <th class="px-4 py-3">Nombre de la Historia</th>
+                <th class="px-4 py-3">Módulo en el Prototipo</th>
+                <th class="px-4 py-3">Acción</th>
+              </tr>
+            </thead>
+            <tbody id="guia-table-body" class="divide-y divide-slate-200"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: HISTORIAL DE AUDITORÍA (RNF-08 / RNF-09) -->
+  <div id="modal-auditoria" class="fixed inset-0 bg-slate-900/75 z-50 hidden flex items-center justify-center p-4 backdrop-blur-sm">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[85vh] flex flex-col overflow-hidden border border-slate-200">
+      <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="bg-amber-600 p-2 rounded-lg"><i class="fa-solid fa-shield-halved text-xl"></i></div>
+          <div>
+            <h2 class="text-lg font-bold">Bitácora de Auditoría e Inmutabilidad (RNF-08 / RNF-09)</h2>
+            <p class="text-xs text-slate-300">Registro automático de cambios críticos, liberaciones, bloqueos y sincronizaciones</p>
+          </div>
+        </div>
+        <button onclick="toggleModal('modal-auditoria', false)" class="text-slate-300 hover:text-white p-2 rounded-lg bg-slate-800">
+          <i class="fa-solid fa-xmark text-xl"></i>
+        </button>
+      </div>
+      <div class="p-6 overflow-y-auto">
+        <table class="w-full text-sm text-left border border-slate-200 rounded-lg overflow-hidden">
+          <thead class="bg-slate-100 text-slate-700 font-bold text-xs uppercase">
+            <tr>
+              <th class="px-4 py-3">Fecha / Hora</th>
+              <th class="px-4 py-3">Usuario / Rol</th>
+              <th class="px-4 py-3">Módulo / HU</th>
+              <th class="px-4 py-3">Detalle de Operación</th>
+            </tr>
+          </thead>
+          <tbody id="audit-table-body" class="divide-y divide-slate-200"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- HEADER SUPERIOR INDUSTRIAL -->
+  <header class="bg-slate-900 text-white border-b border-slate-700 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 shrink-0 z-30">
+    <div class="flex items-center gap-3">
+      <button onclick="toggleSidebar()" class="lg:hidden p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white">
+        <i class="fa-solid fa-bars text-lg"></i>
+      </button>
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-xl bg-emerald-600 flex items-center justify-center shadow-lg shadow-emerald-950/50">
+          <i class="fa-solid fa-seedling text-white text-xl"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-extrabold tracking-tight text-lg text-white">SITF</span>
+            <span class="text-xs font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">FrutalSur Packing</span>
+          </div>
+          <p class="text-[11px] text-slate-400 hidden sm:block">Sistema de Inventario y Trazabilidad · 18.000 cajas/día</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- CONTROLES CENTRALES: FILTRO SPRINT Y MODO OFFLINE -->
+    <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+      <!-- Filtro Rápido Sprint -->
+      <div class="bg-slate-800 p-1 rounded-xl border border-slate-700 flex items-center text-xs font-bold">
+        <span class="px-2 text-slate-400 hidden xl:inline"><i class="fa-solid fa-layer-group mr-1"></i>Sprint:</span>
+        <button onclick="setSprintFilter('ALL')" id="sp-btn-ALL" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white">Todos (23)</button>
+        <button onclick="setSprintFilter('1')" id="sp-btn-1" class="px-2.5 py-1.5 rounded-lg text-slate-300 hover:text-white">S1 (5)</button>
+        <button onclick="setSprintFilter('2')" id="sp-btn-2" class="px-2.5 py-1.5 rounded-lg text-slate-300 hover:text-white">S2 (14)</button>
+        <button onclick="setSprintFilter('3')" id="sp-btn-3" class="px-2.5 py-1.5 rounded-lg text-slate-300 hover:text-white">S3 (4)</button>
+      </div>
+
+      <!-- Interruptor Conexión Online / Offline (HU-23) -->
+      <div class="flex items-center gap-2 bg-slate-800 px-3 py-1.5 rounded-xl border border-slate-700">
+        <button onclick="toggleConnectionMode()" id="btn-connection" class="flex items-center gap-2 text-xs font-bold text-emerald-400">
+          <span id="conn-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span id="conn-text">ONLINE</span>
+        </button>
+        <span id="offline-queue-badge" class="hidden px-2 py-0.5 text-xs font-extrabold bg-amber-500 text-slate-950 rounded-full">0</span>
+        <button onclick="syncOfflineQueue()" id="btn-sync-now" class="hidden px-2.5 py-1 bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold rounded-lg">
+          <i class="fa-solid fa-rotate mr-1"></i>Sincronizar
+        </button>
+      </div>
+    </div>
+
+    <!-- CONTROLES DERECHA: ROL ACTIVO, ALERTAS Y GUÍA -->
+    <div class="flex items-center gap-2 sm:gap-3">
+      <!-- Selector de Rol/Usuario (RNF-03/04) -->
+      <div class="bg-slate-800 border border-slate-700 rounded-xl px-2.5 py-1 flex items-center gap-2">
+        <i class="fa-solid fa-user-helmet-safety text-emerald-400 text-sm"></i>
+        <div class="flex flex-col">
+          <span class="text-[10px] text-slate-400 leading-none">Rol / Usuario Activo</span>
+          <select id="role-selector" onchange="changeRole(this.value)" class="bg-transparent text-xs font-bold text-white focus:outline-none cursor-pointer pr-1">
+            <option value="ADMIN" class="bg-slate-900">Administrador · Manuel Farías</option>
+            <option value="RECEPCION" class="bg-slate-900">Operario Recepción · Carlos Díaz</option>
+            <option value="CALIDAD" class="bg-slate-900">Jefe/Analista Calidad · Angelo Cisterna</option>
+            <option value="PRODUCCION" class="bg-slate-900">Jefe Producción · Sofía Rojas</option>
+            <option value="PACKING" class="bg-slate-900">Operario Packing · Luis Soto</option>
+            <option value="BODEGA" class="bg-slate-900">Jefe/Enc. Bodega · Patricio Vega</option>
+            <option value="DESPACHO" class="bg-slate-900">Encargado Despacho · Jorge Muñoz</option>
+            <option value="EXPORTADOR" class="bg-slate-900">Exportador Externo · Frutas del Sur</option>
+            <option value="CAMPO" class="bg-slate-900">Operario Campo (Huerto) · Pedro Silva</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Campana Alertas (HU-20) -->
+      <button onclick="navigate('dashboard')" class="relative p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200" title="Alertas Operativas (HU-20)">
+        <i class="fa-solid fa-bell text-base"></i>
+        <span id="alert-badge" class="absolute -top-1.5 -right-1.5 bg-red-600 text-white text-[11px] font-extrabold px-1.5 py-0.2 rounded-full border-2 border-slate-900">0</span>
+      </button>
+
+      <!-- Botón Auditoría -->
+      <button onclick="openAuditModal()" class="hidden md:flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200" title="Bitácora de Auditoría">
+        <i class="fa-solid fa-clock-rotate-left text-amber-400"></i>
+        <span>Auditoría</span>
+      </button>
+
+      <!-- Botón Guía 23 HU -->
+      <button onclick="toggleModal('modal-guia', true)" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-extrabold text-white shadow-md">
+        <i class="fa-solid fa-list-check"></i>
+        <span class="hidden sm:inline">23 HU / Sprints</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- CONTENEDOR PRINCIPAL: SIDEBAR + ÁREA DE TRABAJO -->
+  <div class="flex-1 flex overflow-hidden relative">
+    <!-- SIDEBAR DE NAVEGACIÓN -->
+    <aside id="sidebar" class="w-72 bg-slate-900 text-slate-200 border-r border-slate-800 flex flex-col shrink-0 absolute lg:static inset-y-0 left-0 z-20 transform -translate-x-full lg:translate-x-0 transition-transform duration-200">
+      <div class="p-3 border-b border-slate-800 flex items-center justify-between">
+        <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Módulos Operativos SITF</span>
+        <span id="sprint-indicator-label" class="text-[11px] font-bold text-emerald-400">Mostrando: Todos</span>
+      </div>
+      <nav id="sidebar-nav" class="flex-1 overflow-y-auto p-2.5 space-y-1.5"></nav>
+      <div class="p-3 bg-slate-950 border-t border-slate-800 text-[11px] text-slate-400">
+        <div class="flex items-center justify-between mb-1">
+          <span>Estado Planta:</span>
+          <span class="text-emerald-400 font-bold"><i class="fa-solid fa-circle text-[8px] mr-1"></i>Operativa</span>
+        </div>
+        <div class="flex items-center justify-between">
+          <span>Cámaras Frío:</span>
+          <span class="text-sky-400 font-bold">C1: 0.4°C | C2: 0.5°C | C3: 1.0°C</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ÁREA DE CONTENIDO DINÁMICO -->
+    <main id="main-content" class="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 space-y-6 bg-slate-100">
+      <!-- Renderizado dinámico por JS -->
+    </main>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. DEFINICIÓN DE LAS 23 HISTORIAS DE USUARIO Y MÓDULOS POR SPRINT
+    // =========================================================================
+    const HUS_CATALOG = [
+      { hu: 'HU-01', jira: 'SCRUM-1', sprint: '2', name: 'Administración de datos maestros (productores, predios, especies, embalajes)', module: 'maestros', role: 'Administrador' },
+      { hu: 'HU-02', jira: 'SCRUM-4', sprint: '2', name: 'Identificación única de recepciones vinculada a productor, predio y cosecha', module: 'recepcion', role: 'Operario Recepción' },
+      { hu: 'HU-03', jira: 'SCRUM-5', sprint: '2', name: 'Registro de ingreso de fruta (peso neto, bins, especie, variedad, obs.)', module: 'recepcion', role: 'Operario Recepción' },
+      { hu: 'HU-04', jira: 'SCRUM-6', sprint: '2', name: 'Registro de muestras, análisis de calidad y evidencias del lote', module: 'calidad', role: 'Analista Calidad' },
+      { hu: 'HU-05', jira: 'SCRUM-7', sprint: '2', name: 'Clasificación de lotes como Aceptado, Observado o Rechazado', module: 'calidad', role: 'Jefe Calidad' },
+      { hu: 'HU-06', jira: 'SCRUM-8', sprint: '1', name: 'Bloqueo automático de lotes observados/rechazados hasta liberación autorizada', module: 'calidad', role: 'Jefe Calidad' },
+      { hu: 'HU-07', jira: 'SCRUM-9', sprint: '2', name: 'Creación de órdenes de proceso con lotes aprobados, formato y destino', module: 'produccion', role: 'Jefe Producción' },
+      { hu: 'HU-08', jira: 'SCRUM-10', sprint: '2', name: 'Registro de producción, descartes, consumo de materiales y cálculo de rendimiento', module: 'produccion', role: 'Jefe Producción' },
+      { hu: 'HU-09', jira: 'SCRUM-11', sprint: '2', name: 'Generación de ID único de pallet vinculado a orden, especie, variedad y calidad', module: 'pallets', role: 'Operario Packing' },
+      { hu: 'HU-10', jira: 'SCRUM-12', sprint: '3', name: 'Reimpresión auditada de etiquetas dañadas conservando ID original', module: 'pallets', role: 'Operario Packing' },
+      { hu: 'HU-11', jira: 'SCRUM-13', sprint: '2', name: 'Consulta de ubicación actual en cámaras y historial de movimientos de pallets', module: 'pallets', role: 'Encargado Bodega' },
+      { hu: 'HU-12', jira: 'SCRUM-14', sprint: '1', name: 'Bloqueo preventivo de pallets por calidad, inventario o instrucción exportador', module: 'pallets', role: 'Jefe Calidad' },
+      { hu: 'HU-13', jira: 'SCRUM-15', sprint: '2', name: 'Control de entradas, salidas, consumos y ajustes de materiales de embalaje', module: 'materiales', role: 'Encargado Bodega' },
+      { hu: 'HU-14', jira: 'SCRUM-16', sprint: '2', name: 'Autorización con PIN y motivo obligatorio para ajustes post-cierre de turno', module: 'materiales', role: 'Jefe Bodega' },
+      { hu: 'HU-15', jira: 'SCRUM-17', sprint: '1', name: 'Restricción automática de despacho para pallets bloqueados o fuera de instrucción', module: 'despachos', role: 'Encargado Despacho' },
+      { hu: 'HU-16', jira: 'SCRUM-18', sprint: '2', name: 'Creación de instrucciones de despacho (exportador, destino, fecha, transporte)', module: 'despachos', role: 'Encargado Despacho' },
+      { hu: 'HU-17', jira: 'SCRUM-19', sprint: '1', name: 'Validación en vivo de coincidencia de exportador, producto y formato en despacho', module: 'despachos', role: 'Encargado Despacho' },
+      { hu: 'HU-18', jira: 'SCRUM-20', sprint: '2', name: 'Confirmación y cierre de despacho con documentos, sello y diferencias', module: 'despachos', role: 'Encargado Despacho' },
+      { hu: 'HU-19', jira: 'SCRUM-21', sprint: '1', name: 'Consulta de trazabilidad completa de origen a destino por ID de lote o pallet', module: 'trazabilidad', role: 'Jefe Calidad / SAG' },
+      { hu: 'HU-20', jira: 'SCRUM-22', sprint: '3', name: 'Generación de alertas operativas (lotes detenidos, bloqueos, stock, retrasos)', module: 'dashboard', role: 'Administrador' },
+      { hu: 'HU-21', jira: 'SCRUM-23', sprint: '3', name: 'Informes de gestión filtrables por período y área con exportación CSV', module: 'informes', role: 'Administrador' },
+      { hu: 'HU-22', jira: 'SCRUM-24', sprint: '2', name: 'Portal externo restringido por exportador para consulta de lotes y despachos', module: 'exportador', role: 'Exportador Externo' },
+      { hu: 'HU-23', jira: 'SCRUM-25', sprint: '3', name: 'Registro de operaciones en huerto sin conexión y sincronización con conflictos', module: 'campo', role: 'Operario de Campo' }
+    ];
+
+    const MODULES_CONFIG = [
+      { id: 'dashboard', title: 'Dashboard y Alertas', icon: 'fa-gauge-high', hus: ['HU-20'], sprints: ['3', '1'], roles: ['ALL'] },
+      { id: 'trazabilidad', title: 'Trazabilidad Completa', icon: 'fa-route', hus: ['HU-19'], sprints: ['1'], roles: ['ALL'] },
+      { id: 'recepcion', title: 'Recepción de Fruta', icon: 'fa-truck-ramp-box', hus: ['HU-02', 'HU-03'], sprints: ['2'], roles: ['ADMIN', 'RECEPCION', 'CALIDAD'] },
+      { id: 'calidad', title: 'Control Calidad y Bloqueos', icon: 'fa-microscope', hus: ['HU-04', 'HU-05', 'HU-06'], sprints: ['1', '2'], roles: ['ADMIN', 'CALIDAD', 'PRODUCCION'] },
+      { id: 'produccion', title: 'Órdenes y Producción', icon: 'fa-industry', hus: ['HU-07', 'HU-08'], sprints: ['2'], roles: ['ADMIN', 'PRODUCCION', 'PACKING'] },
+      { id: 'pallets', title: 'Pallets, Etiquetas y Cámaras', icon: 'fa-pallet', hus: ['HU-09', 'HU-10', 'HU-11', 'HU-12'], sprints: ['1', '2', '3'], roles: ['ADMIN', 'PACKING', 'BODEGA', 'CALIDAD', 'DESPACHO'] },
+      { id: 'materiales', title: 'Inventario Materiales', icon: 'fa-boxes-stacked', hus: ['HU-13', 'HU-14'], sprints: ['2'], roles: ['ADMIN', 'BODEGA', 'PRODUCCION'] },
+      { id: 'despachos', title: 'Gestión de Despachos', icon: 'fa-ship', hus: ['HU-15', 'HU-16', 'HU-17', 'HU-18'], sprints: ['1', '2'], roles: ['ADMIN', 'DESPACHO', 'BODEGA'] },
+      { id: 'informes', title: 'Informes de Gestión', icon: 'fa-chart-column', hus: ['HU-21'], sprints: ['3'], roles: ['ADMIN', 'CALIDAD', 'PRODUCCION', 'BODEGA', 'DESPACHO'] },
+      { id: 'exportador', title: 'Portal Exportador Externo', icon: 'fa-globe', hus: ['HU-22'], sprints: ['2'], roles: ['ADMIN', 'EXPORTADOR', 'DESPACHO'] },
+      { id: 'campo', title: 'Huerto Offline (Móvil)', icon: 'fa-tractor', hus: ['HU-23'], sprints: ['3'], roles: ['ADMIN', 'CAMPO', 'RECEPCION'] },
+      { id: 'maestros', title: 'Datos Maestros', icon: 'fa-database', hus: ['HU-01'], sprints: ['2'], roles: ['ADMIN'] }
+    ];
+
+    // =========================================================================
+    // 2. ESTADO REACTIVO EN MEMORIA + PERSISTENCIA OFFLINE EN LOCALSTORAGE
+    // =========================================================================
+    const INITIAL_STATE = {
+      currentModule: 'dashboard',
+      currentRole: 'ADMIN',
+      sprintFilter: 'ALL',
+      isOnline: true,
+      turnoCerrado: true, // Por defecto turno cerrado para demostrar HU-14 de inmediato
+      selectedExportadorPortal: 'EXP-01',
+      selectedLabelPalletId: 'PAL-2026-101',
+      selectedTraceId: 'PAL-2026-101',
+      maestrosTab: 'productores',
+      reportTab: 'recepcion',
+
+      // Datos Maestros (HU-01)
+      productores: [
+        { id: 'PRD-01', nombre: 'Agrícola Santa Rosa Ltda.', rut: '76.412.890-1', comuna: 'Curicó', activo: true },
+        { id: 'PRD-02', nombre: 'Fundo Los Aromos SpA', rut: '77.120.445-K', comuna: 'Rancagua', activo: true },
+        { id: 'PRD-03', nombre: 'Sociedad Agrícola Valle Verde', rut: '76.889.312-4', comuna: 'San Fernando', activo: true },
+        { id: 'PRD-04', nombre: 'Exportadora y Agrícola El Roble', rut: '76.554.109-8', comuna: 'Molina', activo: true },
+        { id: 'PRD-05', nombre: 'Hacienda Las Palmas', rut: '78.210.994-2', comuna: 'Linares', activo: false }
+      ],
+      predios: [
+        { id: 'PRE-01', productorId: 'PRD-01', nombre: 'Predio El Alto', csg: 'CSG-4412', hectareas: 48, activo: true },
+        { id: 'PRE-02', productorId: 'PRD-01', nombre: 'Predio Los Maitenes', csg: 'CSG-4419', hectareas: 32, activo: true },
+        { id: 'PRE-03', productorId: 'PRD-02', nombre: 'Predio San Pedro', csg: 'CSG-4501', hectareas: 65, activo: true },
+        { id: 'PRE-04', productorId: 'PRD-03', nombre: 'Predio Santa Elena', csg: 'CSG-4622', hectareas: 54, activo: true },
+        { id: 'PRE-05', productorId: 'PRD-04', nombre: 'Predio Quillayes', csg: 'CSG-4710', hectareas: 40, activo: true }
+      ],
+      transportistas: [
+        { id: 'TRP-01', empresa: 'Transportes Ruta Sur Frío', patente: 'HR-8821', chofer: 'Hernán Morales', activo: true },
+        { id: 'TRP-02', empresa: 'Logística Austral S.A.', patente: 'KL-4410', chofer: 'Rodrigo Tapia', activo: true },
+        { id: 'TRP-03', empresa: 'TransFrío Maule', patente: 'PG-9012', chofer: 'Sergio Pinto', activo: true }
+      ],
+      especies: [
+        { id: 'ESP-01', especie: 'Cereza', variedad: 'Lapins', codigo: 'CER-LAP', activo: true },
+        { id: 'ESP-02', especie: 'Cereza', variedad: 'Santina', codigo: 'CER-SAN', activo: true },
+        { id: 'ESP-03', especie: 'Uva de Mesa', variedad: 'Red Globe', codigo: 'UVA-RGL', activo: true },
+        { id: 'ESP-04', especie: 'Uva de Mesa', variedad: 'Thompson Seedless', codigo: 'UVA-THO', activo: true },
+        { id: 'ESP-05', especie: 'Ciruela', variedad: "D'Agen", codigo: 'CIR-DAG', activo: true }
+      ],
+      embalajes: [
+        { id: 'EMB-01', nombre: 'Caja Cartón Export 5 kg', pesoKg: 5.0, mercado: 'China / Asia', activo: true },
+        { id: 'EMB-02', nombre: 'Caja Madera/Cartón 8.2 kg', pesoKg: 8.2, mercado: 'EE.UU. / Europa', activo: true },
+        { id: 'EMB-03', nombre: 'Clamshell 10x500g (5 kg)', pesoKg: 5.0, mercado: 'EE.UU. / Retail', activo: true }
+      ],
+      exportadores: [
+        { id: 'EXP-01', nombre: 'Frutas del Sur Export S.A.', paisDestino: 'China (Shanghái)', contacto: 'comex@frutasdelsur.cl' },
+        { id: 'EXP-02', nombre: 'Andes Fresh Chile Ltda.', paisDestino: 'EE.UU. (Filadelfia)', contacto: 'operaciones@andesfresh.cl' }
+      ],
+
+      // Recepciones y Lotes (HU-02, HU-03, HU-04, HU-05, HU-06)
+      lotes: [
+        {
+          id: 'LOT-2026-001',
+          recepcionId: 'REC-2026-001',
+          productorId: 'PRD-01',
+          predioId: 'PRE-01',
+          fechaCosecha: '2026-11-26',
+          fechaRecepcion: '2026-11-26 08:15',
+          especie: 'Cereza',
+          variedad: 'Lapins',
+          bins: 32,
+          pesoNetoKg: 11840,
+          observaciones: 'Fruta firme, color caoba óptimo',
+          estadoCalidad: 'Aceptado',
+          bloqueado: false,
+          calidad: {
+            muestra: '200 frutos (4 bins)',
+            brix: '18.6°',
+            firmeza: '82 Durofel',
+            defectos: '1.1% partidura leve',
+            evidencia: 'foto_muestra_001.jpg',
+            analista: 'Angelo Cisterna',
+            motivoBloqueo: '',
+            liberadoPor: ''
+          }
+        },
+        {
+          id: 'LOT-2026-002',
+          recepcionId: 'REC-2026-002',
+          productorId: 'PRD-02',
+          predioId: 'PRE-03',
+          fechaCosecha: '2026-11-27',
+          fechaRecepcion: '2026-11-27 09:40',
+          especie: 'Uva de Mesa',
+          variedad: 'Red Globe',
+          bins: 28,
+          pesoNetoKg: 10920,
+          observaciones: 'Racimos heterogéneos en cuartel sur',
+          estadoCalidad: 'Observado',
+          bloqueado: true,
+          calidad: {
+            muestra: '150 bayas (3 bins)',
+            brix: '15.8°',
+            firmeza: '71 Durofel',
+            defectos: '4.5% partidura y deshidratación escobajo',
+            evidencia: 'evidencia_uva_002.jpg',
+            analista: 'Angelo Cisterna',
+            motivoBloqueo: 'Bloqueo automático HU-06: Lote Observado (>4% defectos). Requiere re-selección.',
+            liberadoPor: ''
+          }
+        },
+        {
+          id: 'LOT-2026-003',
+          recepcionId: 'REC-2026-003',
+          productorId: 'PRD-03',
+          predioId: 'PRE-04',
+          fechaCosecha: '2026-11-28',
+          fechaRecepcion: '2026-11-28 07:50',
+          especie: 'Cereza',
+          variedad: 'Santina',
+          bins: 24,
+          pesoNetoKg: 8880,
+          observaciones: 'Cosecha temprana mañana',
+          estadoCalidad: 'Aceptado',
+          bloqueado: false,
+          calidad: {
+            muestra: '200 frutos (4 bins)',
+            brix: '17.9°',
+            firmeza: '80 Durofel',
+            defectos: '0.8% sin daño',
+            evidencia: 'muestra_santina_003.jpg',
+            analista: 'Angelo Cisterna',
+            motivoBloqueo: '',
+            liberadoPor: ''
+          }
+        },
+        {
+          id: 'LOT-2026-004',
+          recepcionId: 'REC-2026-004',
+          productorId: 'PRD-04',
+          predioId: 'PRE-05',
+          fechaCosecha: '2026-11-28',
+          fechaRecepcion: '2026-11-28 11:10',
+          especie: 'Ciruela',
+          variedad: "D'Agen",
+          bins: 20,
+          pesoNetoKg: 7600,
+          observaciones: 'En espera de análisis de laboratorio',
+          estadoCalidad: 'Pendiente Calidad',
+          bloqueado: true,
+          calidad: null
+        }
+      ],
+
+      // Órdenes de Proceso (HU-07, HU-08)
+      ordenes: [
+        {
+          id: 'OP-2026-301',
+          loteId: 'LOT-2026-001',
+          exportadorId: 'EXP-01',
+          embalajeId: 'EMB-01',
+          prioridad: 'Alta',
+          destino: 'China (Shanghái)',
+          estado: 'Completada',
+          cajasProducidas: 2120,
+          descarteKg: 1240,
+          rendimientoPct: 89.5,
+          materialesConsumidos: { cajas5kg: 2120, bolsasMap: 2120, etiquetas: 26 }
+        },
+        {
+          id: 'OP-2026-302',
+          loteId: 'LOT-2026-003',
+          exportadorId: 'EXP-02',
+          embalajeId: 'EMB-03',
+          prioridad: 'Normal',
+          destino: 'EE.UU. (Filadelfia)',
+          estado: 'En Proceso',
+          cajasProducidas: 1450,
+          descarteKg: 680,
+          rendimientoPct: 91.2,
+          materialesConsumidos: { cajas5kg: 1450, bolsasMap: 1450, etiquetas: 18 }
+        }
+      ],
+
+      // Pallets (HU-09, HU-10, HU-11, HU-12)
+      pallets: [
+        {
+          id: 'PAL-2026-101',
+          ordenId: 'OP-2026-301',
+          loteId: 'LOT-2026-001',
+          exportadorId: 'EXP-01',
+          especie: 'Cereza',
+          variedad: 'Lapins',
+          embalajeId: 'EMB-01',
+          cajas: 80,
+          condicionCalidad: 'Aprobado Exportación',
+          ubicacion: 'Cámara de Frío 1',
+          bloqueado: false,
+          motivoBloqueo: '',
+          estado: 'En Cámara',
+          reimpresiones: [],
+          movimientos: [
+            { fecha: '2026-11-26 14:20', origen: 'Línea Selección 1', destino: 'Túnel Pre-frío', usuario: 'Luis Soto' },
+            { fecha: '2026-11-26 17:45', origen: 'Túnel Pre-frío', destino: 'Cámara de Frío 1', usuario: 'Patricio Vega' }
+          ]
+        },
+        {
+          id: 'PAL-2026-102',
+          ordenId: 'OP-2026-301',
+          loteId: 'LOT-2026-001',
+          exportadorId: 'EXP-01',
+          especie: 'Cereza',
+          variedad: 'Lapins',
+          embalajeId: 'EMB-01',
+          cajas: 80,
+          condicionCalidad: 'Aprobado Exportación',
+          ubicacion: 'Cámara de Frío 1',
+          bloqueado: false,
+          motivoBloqueo: '',
+          estado: 'En Cámara',
+          reimpresiones: [],
+          movimientos: [
+            { fecha: '2026-11-26 14:50', origen: 'Línea Selección 1', destino: 'Cámara de Frío 1', usuario: 'Patricio Vega' }
+          ]
+        },
+        {
+          id: 'PAL-2026-103',
+          ordenId: 'OP-2026-301',
+          loteId: 'LOT-2026-001',
+          exportadorId: 'EXP-01',
+          especie: 'Cereza',
+          variedad: 'Lapins',
+          embalajeId: 'EMB-01',
+          cajas: 80,
+          condicionCalidad: 'En Revisión',
+          ubicacion: 'Cámara de Frío 2',
+          bloqueado: true,
+          motivoBloqueo: 'Temperatura de pulpa 4.6°C detectada en control pre-embarque',
+          estado: 'Bloqueado',
+          reimpresiones: [],
+          movimientos: [
+            { fecha: '2026-11-27 10:15', origen: 'Cámara de Frío 1', destino: 'Cámara de Frío 2', usuario: 'Angelo Cisterna' }
+          ]
+        },
+        {
+          id: 'PAL-2026-104',
+          ordenId: 'OP-2026-302',
+          loteId: 'LOT-2026-003',
+          exportadorId: 'EXP-02',
+          especie: 'Cereza',
+          variedad: 'Santina',
+          embalajeId: 'EMB-03',
+          cajas: 75,
+          condicionCalidad: 'Aprobado Exportación',
+          ubicacion: 'Cámara de Frío 3',
+          bloqueado: false,
+          motivoBloqueo: '',
+          estado: 'En Cámara',
+          reimpresiones: [],
+          movimientos: [
+            { fecha: '2026-11-28 12:10', origen: 'Línea Selección 2', destino: 'Cámara de Frío 3', usuario: 'Patricio Vega' }
+          ]
+        }
+      ],
+
+      // Inventario de Materiales (HU-13, HU-14)
+      materiales: [
+        { id: 'MAT-01', nombre: 'Caja Cartón Export 5 kg', unidad: 'un.', stock: 14200, stockMinimo: 5000 },
+        { id: 'MAT-02', nombre: 'Caja Madera/Cartón 8.2 kg', unidad: 'un.', stock: 4100, stockMinimo: 4500 }, // Genera alerta bajo stock
+        { id: 'MAT-03', nombre: 'Bolsa Atmósfera Modificada (MAP)', unidad: 'un.', stock: 16800, stockMinimo: 5000 },
+        { id: 'MAT-04', nombre: 'Etiqueta Térmica Pallet Zebra', unidad: 'un.', stock: 1250, stockMinimo: 400 }
+      ],
+      movimientosMateriales: [
+        { fecha: '2026-11-28 08:00', material: 'Caja Cartón Export 5 kg', tipo: 'Entrada Compra', cantidad: '+5000', motivo: 'Orden Compra OC-8841', usuario: 'Patricio Vega', autorizado: 'N/A' },
+        { fecha: '2026-11-28 11:30', material: 'Caja Cartón Export 5 kg', tipo: 'Consumo Producción', cantidad: '-2120', motivo: 'Orden OP-2026-301', usuario: 'Sistema Automático', autorizado: 'N/A' }
+      ],
+
+      // Instrucciones de Despacho (HU-15, HU-16, HU-17, HU-18)
+      despachos: [
+        {
+          id: 'INS-2026-01',
+          exportadorId: 'EXP-01',
+          destino: 'China (Puerto Shanghái)',
+          fechaDespacho: '2026-11-28',
+          transportistaId: 'TRP-01',
+          especieRequerida: 'Cereza',
+          embalajeId: 'EMB-01',
+          palletsRequeridos: 2,
+          palletsAsignados: ['PAL-2026-101'],
+          estado: 'En Carga',
+          retrasado: true,
+          guiaDespacho: '',
+          selloContenedor: '',
+          diferencias: ''
+        },
+        {
+          id: 'INS-2026-02',
+          exportadorId: 'EXP-02',
+          destino: 'EE.UU. (Puerto Filadelfia)',
+          fechaDespacho: '2026-11-29',
+          transportistaId: 'TRP-02',
+          especieRequerida: 'Cereza',
+          embalajeId: 'EMB-03',
+          palletsRequeridos: 2,
+          palletsAsignados: [],
+          estado: 'Programada',
+          retrasado: false,
+          guiaDespacho: '',
+          selloContenedor: '',
+          diferencias: ''
+        }
+      ],
+
+      // Cola Offline Huerto (HU-23)
+      offlineQueue: [
+        {
+          localId: 'OFF-101',
+          fechaCaptura: '2026-11-28 14:15',
+          productorId: 'PRD-01',
+          predioId: 'PRE-02',
+          especie: 'Cereza',
+          variedad: 'Lapins',
+          bins: 16,
+          pesoEstimadoKg: 5920,
+          operario: 'Pedro Silva',
+          estadoSync: 'Pendiente',
+          conflicto: false
+        }
+      ],
+
+      // Auditoría (RNF-08 / RNF-09)
+      auditoria: [
+        { fecha: '2026-11-28 08:15', usuario: 'Carlos Díaz (Operario Recepción)', modulo: 'HU-02/03 Recepción', detalle: 'Ingreso REC-2026-003 (8.880 kg Cereza Santina)' },
+        { fecha: '2026-11-27 10:15', usuario: 'Angelo Cisterna (Jefe Calidad)', modulo: 'HU-12 Pallets', detalle: 'Bloqueo preventivo PAL-2026-103 por temperatura pulpa 4.6°C' },
+        { fecha: '2026-11-27 10:05', usuario: 'Angelo Cisterna (Jefe Calidad)', modulo: 'HU-06 Calidad', detalle: 'Bloqueo automático LOT-2026-002 tras clasificación Observado' }
+      ]
+    };
+
+    let state = JSON.parse(localStorage.getItem('sitf_state_v1')) || JSON.parse(JSON.stringify(INITIAL_STATE));
+
+    function saveState() {
+      try {
+        localStorage.setItem('sitf_state_v1', JSON.stringify(state));
+      } catch (e) {
+        console.warn('Error guardando en localStorage', e);
+      }
+    }
+
+    function resetDemoData() {
+      localStorage.removeItem('sitf_state_v1');
+      state = JSON.parse(JSON.stringify(INITIAL_STATE));
+      showToast('Datos de demostración restaurados al estado inicial.', 'info');
+      renderAll();
+    }
+
+    // =========================================================================
+    // 3. UTILIDADES DE AUDITORÍA, OFFLINE Y NOTIFICACIONES
+    // =========================================================================
+    function nowStr() {
+      const d = new Date();
+      return d.toISOString().slice(0, 10) + ' ' + d.toTimeString().slice(0, 5);
+    }
+
+    function getRoleLabel() {
+      const sel = document.getElementById('role-selector');
+      return sel ? sel.options[sel.selectedIndex].text : 'Administrador · Manuel Farías';
+    }
+
+    function logAudit(modulo, detalle) {
+      state.auditoria.unshift({
+        fecha: nowStr(),
+        usuario: getRoleLabel(),
+        modulo,
+        detalle
+      });
+      saveState();
+    }
+
+    function showToast(msg, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        success: 'bg-emerald-700 border-emerald-500 text-white',
+        error: 'bg-red-700 border-red-500 text-white',
+        warning: 'bg-amber-600 border-amber-400 text-white',
+        info: 'bg-slate-800 border-slate-600 text-white'
+      };
+      const icons = {
+        success: 'fa-circle-check',
+        error: 'fa-circle-xmark',
+        warning: 'fa-triangle-exclamation',
+        info: 'fa-circle-info'
+      };
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto flex items-start gap-3 p-4 rounded-xl shadow-2xl border-l-4 ${colors[type]} transition-all duration-300`;
+      toast.innerHTML = `
+        <i class="fa-solid ${icons[type]} text-lg mt-0.5"></i>
+        <div class="text-sm font-semibold flex-1">${msg}</div>
+      `;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        setTimeout(() => toast.remove(), 300);
+      }, 4200);
+    }
+
+    function toggleModal(id, show) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      if (show) el.classList.remove('hidden');
+      else el.classList.add('hidden');
+    }
+
+    function toggleSidebar() {
+      const sb = document.getElementById('sidebar');
+      sb.classList.toggle('-translate-x-full');
+    }
+
+    // =========================================================================
+    // 4. LÓGICA DE CONEXIÓN OFFLINE Y SINCRONIZACIÓN (HU-23, RNF-06/07)
+    // =========================================================================
+    function toggleConnectionMode() {
+      state.isOnline = !state.isOnline;
+      saveState();
+      updateConnectionUI();
+      if (!state.isOnline) {
+        showToast('Modo SIN CONEXIÓN (Offline) activado. Las operaciones se guardarán en cola local.', 'warning');
+      } else {
+        showToast('Conexión a Internet restablecida. Puedes sincronizar operaciones pendientes.', 'info');
+      }
+      renderMain();
+    }
+
+    function updateConnectionUI() {
+      const btn = document.getElementById('btn-connection');
+      const dot = document.getElementById('conn-dot');
+      const txt = document.getElementById('conn-text');
+      const badge = document.getElementById('offline-queue-badge');
+      const syncBtn = document.getElementById('btn-sync-now');
+
+      const pendingCount = state.offlineQueue.filter(q => q.estadoSync !== 'Sincronizado').length;
+
+      if (state.isOnline) {
+        btn.className = 'flex items-center gap-2 text-xs font-bold text-emerald-400';
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse';
+        txt.textContent = 'ONLINE';
+      } else {
+        btn.className = 'flex items-center gap-2 text-xs font-bold text-amber-400';
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400';
+        txt.textContent = 'OFFLINE (LOCAL)';
+      }
+
+      if (pendingCount > 0) {
+        badge.classList.remove('hidden');
+        badge.textContent = pendingCount;
+        if (state.isOnline) syncBtn.classList.remove('hidden');
+        else syncBtn.classList.add('hidden');
+      } else {
+        badge.classList.add('hidden');
+        syncBtn.classList.add('hidden');
+      }
+    }
+
+    function syncOfflineQueue() {
+      if (!state.isOnline) {
+        showToast('No puedes sincronizar mientras estás en modo Offline.', 'error');
+        return;
+      }
+      let synced = 0;
+      let conflicts = 0;
+
+      // Orden cronológico (RNF-07)
+      const ordered = [...state.offlineQueue].sort((a, b) => a.fechaCaptura.localeCompare(b.fechaCaptura));
+
+      ordered.forEach(item => {
+        if (item.estadoSync === 'Sincronizado') return;
+
+        // Simular detección de conflicto si bins > 40 o si ya existe recepción idéntica en misma hora
+        const duplicate = state.lotes.some(l =>
+          l.productorId === item.productorId &&
+          l.predioId === item.predioId &&
+          l.bins === item.bins &&
+          l.fechaCosecha === item.fechaCaptura.slice(0, 10)
+        );
+
+        if (duplicate || item.bins > 45) {
+          item.estadoSync = 'Conflicto Detectado';
+          item.conflicto = true;
+          conflicts++;
+        } else {
+          const nextNum = String(state.lotes.length + 1).padStart(3, '0');
+          state.lotes.unshift({
+            id: `LOT-2026-${nextNum}`,
+            recepcionId: `REC-2026-${nextNum}`,
+            productorId: item.productorId,
+            predioId: item.predioId,
+            fechaCosecha: item.fechaCaptura.slice(0, 10),
+            fechaRecepcion: item.fechaCaptura + ' (Sync)',
+            especie: item.especie,
+            variedad: item.variedad,
+            bins: item.bins,
+            pesoNetoKg: item.pesoEstimadoKg,
+            observaciones: `Sincronizado desde huerto (${item.localId}) por ${item.operario}`,
+            estadoCalidad: 'Pendiente Calidad',
+            bloqueado: true,
+            calidad: null
+          });
+          item.estadoSync = 'Sincronizado';
+          item.conflicto = false;
+          synced++;
+        }
+      });
+
+      logAudit('HU-23 Sincronización', `Sincronización completada: ${synced} registros integrados, ${conflicts} conflictos detectados.`);
+      saveState();
+      updateConnectionUI();
+      if (conflicts > 0) {
+        showToast(`Sincronizados ${synced} registros. Atención: ${conflicts} registro(s) con conflicto requieren revisión.`, 'warning');
+      } else {
+        showToast(`Sincronización exitosa: ${synced} operaciones de huerto integradas sin duplicados.`, 'success');
+      }
+      renderAll();
+    }
+
+    // =========================================================================
+    // 5. MOTOR DE ALERTAS OPERATIVAS (HU-20)
+    // =========================================================================
+    function computeAlerts() {
+      const alerts = [];
+      // 1. Lotes detenidos / observados / pendientes
+      state.lotes.forEach(l => {
+        if (l.estadoCalidad === 'Observado' || l.estadoCalidad === 'Rechazado') {
+          alerts.push({
+            tipo: 'Lote Detenido por Calidad',
+            severidad: 'Alta',
+            codigo: l.id,
+            detalle: `${l.especie} ${l.variedad} en estado ${l.estadoCalidad}. ${l.calidad?.motivoBloqueo || ''}`,
+            targetModule: 'calidad'
+          });
+        }
+      });
+      // 2. Pallets bloqueados
+      state.pallets.forEach(p => {
+        if (p.bloqueado) {
+          alerts.push({
+            tipo: 'Pallet Bloqueado',
+            severidad: 'Crítica',
+            codigo: p.id,
+            detalle: `${p.especie} ${p.variedad} (${p.ubicacion}) — Motivo: ${p.motivoBloqueo}`,
+            targetModule: 'pallets'
+          });
+        }
+      });
+      // 3. Diferencia / Bajo stock de materiales
+      state.materiales.forEach(m => {
+        if (m.stock < m.stockMinimo) {
+          alerts.push({
+            tipo: 'Stock Crítico Material',
+            severidad: 'Media',
+            codigo: m.id,
+            detalle: `${m.nombre}: Stock actual ${m.stock} ${m.unidad} (Mínimo requerido: ${m.stockMinimo})`,
+            targetModule: 'materiales'
+          });
+        }
+      });
+      // 4. Retrasos de despacho
+      state.despachos.forEach(d => {
+        if (d.retrasado && d.estado !== 'Cerrado') {
+          alerts.push({
+            tipo: 'Retraso de Despacho',
+            severidad: 'Alta',
+            codigo: d.id,
+            detalle: `Embarque a ${d.destino} con carga incompleta (${d.palletsAsignados.length}/${d.palletsRequeridos} pallets).`,
+            targetModule: 'despachos'
+          });
+        }
+      });
+      return alerts;
+    }
+
+    // =========================================================================
+    // 6. NAVEGACIÓN, ROLES Y FILTRO DE SPRINT
+    // =========================================================================
+    function navigate(modId) {
+      state.currentModule = modId;
+      saveState();
+      if (window.innerWidth < 1024) {
+        document.getElementById('sidebar').classList.add('-translate-x-full');
+      }
+      renderAll();
+    }
+
+    function changeRole(role) {
+      state.currentRole = role;
+      // Si selecciona Exportador o Campo, redirigir automáticamente a su vista dedicada para mayor claridad
+      if (role === 'EXPORTADOR') state.currentModule = 'exportador';
+      if (role === 'CAMPO') state.currentModule = 'campo';
+      saveState();
+      showToast(`Perfil activo cambiado a: ${getRoleLabel()}`, 'info');
+      renderAll();
+    }
+
+    function setSprintFilter(sp) {
+      state.sprintFilter = sp;
+      ['ALL', '1', '2', '3'].forEach(k => {
+        const btn = document.getElementById(`sp-btn-${k}`);
+        if (k === sp) {
+          btn.className = 'px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white';
+        } else {
+          btn.className = 'px-2.5 py-1.5 rounded-lg text-slate-300 hover:text-white';
+        }
+      });
+      document.getElementById('sprint-indicator-label').textContent =
+        sp === 'ALL' ? 'Mostrando: Todos' : `Filtro: Sprint ${sp}`;
+      saveState();
+      renderSidebar();
+      renderMain();
+    }
+
+    function renderSidebar() {
+      const nav = document.getElementById('sidebar-nav');
+      nav.innerHTML = MODULES_CONFIG.map(m => {
+        const matchesSprint = state.sprintFilter === 'ALL' || m.sprints.includes(state.sprintFilter);
+        const isActive = state.currentModule === m.id;
+        const roleAllowed = state.currentRole === 'ADMIN' || m.roles.includes('ALL') || m.roles.includes(state.currentRole);
+
+        if (!matchesSprint) return '';
+
+        const sprintBadges = m.sprints.map(s => `<span class="px-1.5 py-0.2 rounded text-[10px] bg-slate-800 text-slate-300 border border-slate-700">S${s}</span>`).join('');
+
+        return `
+          <button onclick="navigate('${m.id}')"
+            class="w-full text-left px-3 py-2.5 rounded-xl flex items-center justify-between gap-2 transition-all ${
+              isActive
+                ? 'bg-emerald-600 text-white font-bold shadow-lg shadow-emerald-950/40'
+                : roleAllowed
+                  ? 'hover:bg-slate-800 text-slate-200 font-medium'
+                  : 'opacity-45 hover:bg-slate-800 text-slate-400'
+            }">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <i class="fa-solid ${m.icon} w-5 text-center ${isActive ? 'text-white' : 'text-emerald-400'}"></i>
+              <div class="truncate">
+                <div class="text-sm truncate">${m.title}</div>
+                <div class="text-[10px] ${isActive ? 'text-emerald-100' : 'text-slate-400'} truncate">${m.hus.join(', ')}</div>
+              </div>
+            </div>
+            <div class="flex gap-1 shrink-0">${sprintBadges}</div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderGuiaTable() {
+      const tbody = document.getElementById('guia-table-body');
+      tbody.innerHTML = HUS_CATALOG.map(item => {
+        const spColor = item.sprint === '1' ? 'bg-emerald-100 text-emerald-800' : item.sprint === '2' ? 'bg-blue-100 text-blue-800' : 'bg-amber-100 text-amber-800';
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="px-4 py-2.5 font-extrabold text-slate-900 whitespace-nowrap">${item.hu} <span class="text-xs font-normal text-slate-400">(${item.jira})</span></td>
+            <td class="px-4 py-2.5 whitespace-nowrap"><span class="px-2 py-0.5 rounded-md text-xs font-bold ${spColor}">Sprint ${item.sprint}</span></td>
+            <td class="px-4 py-2.5 text-slate-700">${item.name}</td>
+            <td class="px-4 py-2.5 text-xs font-semibold text-slate-500 uppercase">${item.module}</td>
+            <td class="px-4 py-2.5">
+              <button onclick="toggleModal('modal-guia', false); navigate('${item.module}');" class="px-3 py-1 bg-slate-900 hover:bg-emerald-600 text-white text-xs font-bold rounded-lg">
+                Ir a Pantalla
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function openAuditModal() {
+      const tbody = document.getElementById('audit-table-body');
+      tbody.innerHTML = state.auditoria.map(a => `
+        <tr class="hover:bg-slate-50">
+          <td class="px-4 py-2.5 text-xs font-mono text-slate-600 whitespace-nowrap">${a.fecha}</td>
+          <td class="px-4 py-2.5 text-xs font-bold text-slate-800">${a.usuario}</td>
+          <td class="px-4 py-2.5"><span class="px-2 py-0.5 rounded bg-slate-200 text-slate-800 text-xs font-bold">${a.modulo}</span></td>
+          <td class="px-4 py-2.5 text-sm text-slate-700">${a.detalle}</td>
+        </tr>
+      `).join('');
+      toggleModal('modal-auditoria', true);
+    }
+
+    // =========================================================================
+    // 7. VISTAS DE LOS MÓDULOS (CUBRIENDO LAS 23 HISTORIAS DE USUARIO)
+    // =========================================================================
+    function renderModuleHeader(title, subtitle, husList) {
+      const badges = husList.map(h => {
+        const info = HUS_CATALOG.find(x => x.hu === h);
+        const sp = info ? `Sprint ${info.sprint}` : '';
+        return `<span class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-extrabold">${h} · ${sp}</span>`;
+      }).join('');
+      return `
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">${title}</h1>
+            <p class="text-sm text-slate-600 mt-0.5">${subtitle}</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            ${badges}
+            <button onclick="resetDemoData()" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold border border-slate-300" title="Restaurar datos iniciales">
+              <i class="fa-solid fa-arrow-rotate-left mr-1"></i>Reset Demo
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    // --- MÓDULO 1: DASHBOARD Y ALERTAS (HU-20) ---
+    function viewDashboard() {
+      const alerts = computeAlerts();
+      const totalCajasHoy = state.ordenes.reduce((acc, o) => acc + Number(o.cajasProducidas || 0), 0);
+      const pctMeta = Math.min(100, Math.round((totalCajasHoy / 18000) * 100));
+      const lotesActivos = state.lotes.length;
+      const palletsCamara = state.pallets.filter(p => p.estado !== 'Despachado').length;
+
+      return `
+        ${renderModuleHeader('Panel Operacional y Alertas en Tiempo Real', 'Supervisión integral de FrutalSur Packing: meta diaria 18.000 cajas, cámaras de frío y alertas críticas.', ['HU-20'])}
+
+        <!-- KPIs PRINCIPALES -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+            <div class="flex items-center justify-between text-slate-500 text-xs font-bold uppercase">
+              <span>Cajas Procesadas Hoy</span>
+              <i class="fa-solid fa-box-open text-emerald-600 text-lg"></i>
+            </div>
+            <div class="mt-2 flex items-baseline gap-2">
+              <span class="text-3xl font-extrabold text-slate-900">${totalCajasHoy.toLocaleString('es-CL')}</span>
+              <span class="text-xs font-semibold text-slate-500">/ 18.000 meta</span>
+            </div>
+            <div class="w-full bg-slate-200 h-2.5 rounded-full mt-3 overflow-hidden">
+              <div class="bg-emerald-600 h-full rounded-full" style="width:${pctMeta}%"></div>
+            </div>
+          </div>
+
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+            <div class="flex items-center justify-between text-slate-500 text-xs font-bold uppercase">
+              <span>Lotes en Planta</span>
+              <i class="fa-solid fa-layer-group text-blue-600 text-lg"></i>
+            </div>
+            <div class="mt-2 text-3xl font-extrabold text-slate-900">${lotesActivos}</div>
+            <p class="text-xs text-slate-500 mt-2">${state.lotes.filter(l => l.bloqueado).length} lote(s) detenidos/pendientes</p>
+          </div>
+
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+            <div class="flex items-center justify-between text-slate-500 text-xs font-bold uppercase">
+              <span>Pallets en Cámaras</span>
+              <i class="fa-solid fa-snowflake text-sky-600 text-lg"></i>
+            </div>
+            <div class="mt-2 text-3xl font-extrabold text-slate-900">${palletsCamara}</div>
+            <p class="text-xs text-slate-500 mt-2">${state.pallets.filter(p => p.bloqueado).length} pallet(s) bloqueados</p>
+          </div>
+
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+            <div class="flex items-center justify-between text-slate-500 text-xs font-bold uppercase">
+              <span>Alertas Activas (HU-20)</span>
+              <i class="fa-solid fa-bell text-red-600 text-lg"></i>
+            </div>
+            <div class="mt-2 text-3xl font-extrabold ${alerts.length > 0 ? 'text-red-600' : 'text-emerald-600'}">${alerts.length}</div>
+            <p class="text-xs text-slate-500 mt-2">Monitoreo automático continuo</p>
+          </div>
+        </div>
+
+        <!-- CENTRO DE ALERTAS OPERATIVAS (HU-20) -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <i class="fa-solid fa-triangle-exclamation text-amber-400 text-lg"></i>
+              <h2 class="font-bold text-base">Centro de Alertas Operativas (HU-20)</h2>
+            </div>
+            <span class="text-xs bg-red-600 px-2.5 py-1 rounded-full font-bold">${alerts.length} incidencias activas</span>
+          </div>
+          <div class="divide-y divide-slate-200">
+            ${alerts.length === 0 ? `
+              <div class="p-8 text-center text-slate-500">
+                <i class="fa-solid fa-circle-check text-4xl text-emerald-500 mb-2"></i>
+                <p class="font-bold text-slate-700">Sin alertas críticas en este momento</p>
+              </div>
+            ` : alerts.map(a => `
+              <div class="p-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-slate-50">
+                <div class="flex items-start gap-3">
+                  <span class="px-2.5 py-1 rounded-lg text-xs font-extrabold uppercase shrink-0 ${
+                    a.severidad === 'Crítica' ? 'bg-red-100 text-red-800 border border-red-300' :
+                    a.severidad === 'Alta' ? 'bg-amber-100 text-amber-800 border border-amber-300' :
+                    'bg-blue-100 text-blue-800 border border-blue-300'
+                  }">${a.severidad}</span>
+                  <div>
+                    <div class="font-bold text-slate-900 text-sm">${a.tipo} · <span class="font-mono text-emerald-700">${a.codigo}</span></div>
+                    <p class="text-xs text-slate-600 mt-0.5">${a.detalle}</p>
+                  </div>
+                </div>
+                <button onclick="navigate('${a.targetModule}')" class="px-4 py-2 bg-slate-900 hover:bg-emerald-600 text-white text-xs font-bold rounded-xl shrink-0 self-start sm:self-center">
+                  Gestionar Incidencia <i class="fa-solid fa-arrow-right ml-1"></i>
+                </button>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        <!-- ACCESOS RÁPIDOS DE DEMOSTRACIÓN -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <button onclick="navigate('trazabilidad')" class="p-5 bg-emerald-700 hover:bg-emerald-600 text-white rounded-2xl text-left shadow-sm">
+            <div class="text-xs font-bold uppercase text-emerald-200">Sprint 1 · HU-19</div>
+            <div class="text-lg font-extrabold mt-1"><i class="fa-solid fa-route mr-2"></i>Rastrear Lote o Pallet</div>
+            <p class="text-xs text-emerald-100 mt-1">Verifica origen agrícola, control de calidad, cámaras y despacho.</p>
+          </button>
+          <button onclick="navigate('despachos')" class="p-5 bg-slate-800 hover:bg-slate-700 text-white rounded-2xl text-left shadow-sm">
+            <div class="text-xs font-bold uppercase text-amber-300">Sprint 1 · HU-15 y HU-17</div>
+            <div class="text-lg font-extrabold mt-1"><i class="fa-solid fa-shield-halved mr-2"></i>Validar Carga de Despacho</div>
+            <p class="text-xs text-slate-300 mt-1">Prueba el bloqueo automático al intentar cargar un pallet retenido.</p>
+          </button>
+          <button onclick="navigate('campo')" class="p-5 bg-slate-800 hover:bg-slate-700 text-white rounded-2xl text-left shadow-sm">
+            <div class="text-xs font-bold uppercase text-sky-300">Sprint 3 · HU-23</div>
+            <div class="text-lg font-extrabold mt-1"><i class="fa-solid fa-wifi mr-2"></i>Probar Huerto Offline</div>
+            <p class="text-xs text-slate-300 mt-1">Registra bins sin internet y sincroniza con detección de conflictos.</p>
+          </button>
+        </div>
+      `;
+    }
+
+    // --- MÓDULO 2: DATOS MAESTROS (HU-01) ---
+    function viewMaestros() {
+      const tab = state.maestrosTab;
+      const tabs = [
+        { id: 'productores', label: 'Productores (24/Muestra)', icon: 'fa-user-tie' },
+        { id: 'predios', label: 'Predios / CSG', icon: 'fa-tree' },
+        { id: 'transportistas', label: 'Transportistas', icon: 'fa-truck' },
+        { id: 'especies', label: 'Especies y Variedades', icon: 'fa-apple-whole' },
+        { id: 'embalajes', label: 'Tipos de Embalaje', icon: 'fa-box' }
+      ];
+
+      let formHtml = '';
+      let tableHtml = '';
+
+      if (tab === 'productores') {
+        formHtml = `
+          <form onsubmit="addMaestroProductor(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
+            <input required id="m-prd-nombre" placeholder="Nombre Productor *" class="px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-medium">
+            <input required id="m-prd-rut" placeholder="RUT (ej. 76.123.456-7) *" class="px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-medium">
+            <input required id="m-prd-comuna" placeholder="Comuna / Valle *" class="px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-medium">
+            <button type="submit" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl px-4 py-2.5 text-sm">
+              <i class="fa-solid fa-plus mr-1"></i>Agregar Productor
+            </button>
+          </form>
+        `;
+        tableHtml = `
+          <table class="w-full text-sm text-left">
+            <thead class="bg-slate-100 text-xs uppercase font-bold text-slate-700">
+              <tr><th class="px-4 py-3">ID</th><th class="px-4 py-3">Productor</th><th class="px-4 py-3">RUT</th><th class="px-4 py-3">Comuna</th><th class="px-4 py-3">Estado</th><th class="px-4 py-3">Acción</th></tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200">
+              ${state.productores.map(p => `
+                <tr>
+                  <td class="px-4 py-3 font-mono font-bold">${p.id}</td>
+                  <td class="px-4 py-3 font-semibold">${p.nombre}</td>
+                  <td class="px-4 py-3">${p.rut}</td>
+                  <td class="px-4 py-3">${p.comuna}</td>
+                  <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full text-xs font-bold ${p.activo ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'}">${p.activo ? 'Activo' : 'Inactivo'}</span></td>
+                  <td class="px-4 py-3">
+                    <button onclick="toggleMaestroStatus('productores', '${p.id}')" class="px-3 py-1 rounded-lg text-xs font-bold border border-slate-300 hover:bg-slate-100">
+                      ${p.activo ? 'Desactivar' : 'Activar'}
+                    </button>
+                  </td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        `;
+      } else if (tab === 'predios') {
+        formHtml = `
+          <form onsubmit="addMaestroPredio(event)" class="grid grid-cols-1 sm:grid-cols-5 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
+            <select id="m-pre-prd" class="px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-medium">
+              ${state.productores.filter(p => p.activo).map(p => `<option value="${p.id}">${p.nombre}</option>`).join('')}
+            </select>
+            <input required id="m-pre-nombre" placeholder="Nombre Predio *" class="px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-medium">
+            <input required id="m-pre-csg" placeholder="Código SAG (CSG) *" class="px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-medium">
+            <input required type="number" id="m-pre-ha" placeholder="Hectáreas *" class="px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-medium">
+            <button type="submit" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl px-4 py-2.5 text-sm">
+              <i class="fa-solid fa-plus mr-1"></i>Agregar Predio
+            </button>
+          </form>
+        `;
+        tableHtml = `
+          <table class="w-full text-sm text-left">
+            <thead class="bg-slate-100 text-xs uppercase font-bold text-slate-700">
+              <tr><th class="px-4 py-3">ID</th><th class="px-4 py-3">Predio</th><th class="px-4 py-3">Productor</th><th class="px-4 py-3">CSG</th><th class="px-4 py-3">Hectáreas</th><th class="px-4 py-3">Estado</th><th class="px-4 py-3">Acción</th></tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200">
+              ${state.predios.map(pr => {
+                const prod = state.productores.find(p => p.id === pr.productorId);
+                return `
+                  <tr>
+                    <td class="px-4 py-3 font-mono font-bold">${pr.id}</td>
+                    <td class="px-4 py-3 font-semibold">${pr.nombre}</td>
+                    <td class="px-4 py-3">${prod ? prod.nombre : pr.productorId}</td>
+                    <td class="px-4 py-3 font-mono">${pr.csg}</td>
+                    <td class="px-4 py-3">${pr.hectareas} ha</td>
+                    <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full text-xs font-bold ${pr.activo ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'}">${pr.activo ? 'Activo' : 'Inactivo'}</span></td>
+                    <td class="px-4 py-3">
+                      <button onclick="toggleMaestroStatus('predios', '${pr.id}')" class="px-3 py-1 rounded-lg text-xs font-bold border border-slate-300 hover:bg-slate-100">${pr.activo ? 'Desactivar' : 'Activar'}</button>
+                    </td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        `;
+      } else if (tab === 'transportistas') {
+        formHtml = `
+          <form onsubmit="addMaestroTransportista(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
+            <input required id="m-trp-emp" placeholder="Empresa Transporte *" class="px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-medium">
+            <input required id="m-trp-pat" placeholder="Patente Camión *" class="px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-medium">
+            <input required id="m-trp-cho" placeholder="Nombre Chofer *" class="px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-medium">
+            <button type="submit" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl px-4 py-2.5 text-sm">
+              <i class="fa-solid fa-plus mr-1"></i>Agregar Transportista
+            </button>
+          </form>
+        `;
+        tableHtml = `
+          <table class="w-full text-sm text-left">
+            <thead class="bg-slate-100 text-xs uppercase font-bold text-slate-700">
+              <tr><th class="px-4 py-3">ID</th><th class="px-4 py-3">Empresa</th><th class="px-4 py-3">Patente</th><th class="px-4 py-3">Chofer</th><th class="px-4 py-3">Estado</th><th class="px-4 py-3">Acción</th></tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200">
+              ${state.transportistas.map(t => `
+                <tr>
+                  <td class="px-4 py-3 font-mono font-bold">${t.id}</td>
+                  <td class="px-4 py-3 font-semibold">${t.empresa}</td>
+                  <td class="px-4 py-3 font-mono">${t.patente}</td>
+                  <td class="px-4 py-3">${t.chofer}</td>
+                  <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full text-xs font-bold ${t.activo ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'}">${t.activo ? 'Activo' : 'Inactivo'}</span></td>
+                  <td class="px-4 py-3"><button onclick="toggleMaestroStatus('transportistas', '${t.id}')" class="px-3 py-1 rounded-lg text-xs font-bold border border-slate-300 hover:bg-slate-100">${t.activo ? 'Desactivar' : 'Activar'}</button></td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        `;
+      } else if (tab === 'especies') {
+        formHtml = `
+          <form onsubmit="addMaestroEspecie(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
+            <select id="m-esp-nombre" class="px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-medium">
+              <option value="Cereza">Cereza</option>
+              <option value="Uva de Mesa">Uva de Mesa</option>
+              <option value="Ciruela">Ciruela</option>
+            </select>
+            <input required id="m-esp-var" placeholder="Variedad (ej. Regina) *" class="px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-medium">
+            <input required id="m-esp-cod" placeholder="Código (ej. CER-REG) *" class="px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-medium">
+            <button type="submit" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl px-4 py-2.5 text-sm">
+              <i class="fa-solid fa-plus mr-1"></i>Agregar Variedad
+            </button>
+          </form>
+        `;
+        tableHtml = `
+          <table class="w-full text-sm text-left">
+            <thead class="bg-slate-100 text-xs uppercase font-bold text-slate-700">
+              <tr><th class="px-4 py-3">ID</th><th class="px-4 py-3">Especie</th><th class="px-4 py-3">Variedad</th><th class="px-4 py-3">Código</th><th class="px-4 py-3">Estado</th><th class="px-4 py-3">Acción</th></tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200">
+              ${state.especies.map(e => `
+                <tr>
+                  <td class="px-4 py-3 font-mono font-bold">${e.id}</td>
+                  <td class="px-4 py-3 font-semibold">${e.especie}</td>
+                  <td class="px-4 py-3">${e.variedad}</td>
+                  <td class="px-4 py-3 font-mono">${e.codigo}</td>
+                  <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full text-xs font-bold ${e.activo ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'}">${e.activo ? 'Activo' : 'Inactivo'}</span></td>
+                  <td class="px-4 py-3"><button onclick="toggleMaestroStatus('especies', '${e.id}')" class="px-3 py-1 rounded-lg text-xs font-bold border border-slate-300 hover:bg-slate-100">${e.activo ? 'Desactivar' : 'Activar'}</button></td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        `;
+      } else {
+        formHtml = `
+          <form onsubmit="addMaestroEmbalaje(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
+            <input required id="m-emb-nom" placeholder="Formato Embalaje *" class="px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-medium">
+            <input required type="number" step="0.1" id="m-emb-peso" placeholder="Peso Neto Caja (kg) *" class="px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-medium">
+            <input required id="m-emb-mer" placeholder="Mercado Destino *" class="px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-medium">
+            <button type="submit" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl px-4 py-2.5 text-sm">
+              <i class="fa-solid fa-plus mr-1"></i>Agregar Embalaje
+            </button>
+          </form>
+        `;
+        tableHtml = `
+          <table class="w-full text-sm text-left">
+            <thead class="bg-slate-100 text-xs uppercase font-bold text-slate-700">
+              <tr><th class="px-4 py-3">ID</th><th class="px-4 py-3">Tipo de Embalaje</th><th class="px-4 py-3">Peso Neto</th><th class="px-4 py-3">Mercado</th><th class="px-4 py-3">Estado</th><th class="px-4 py-3">Acción</th></tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200">
+              ${state.embalajes.map(em => `
+                <tr>
+                  <td class="px-4 py-3 font-mono font-bold">${em.id}</td>
+                  <td class="px-4 py-3 font-semibold">${em.nombre}</td>
+                  <td class="px-4 py-3">${em.pesoKg} kg</td>
+                  <td class="px-4 py-3">${em.mercado}</td>
+                  <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full text-xs font-bold ${em.activo ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'}">${em.activo ? 'Activo' : 'Inactivo'}</span></td>
+                  <td class="px-4 py-3"><button onclick="toggleMaestroStatus('embalajes', '${em.id}')" class="px-3 py-1 rounded-lg text-xs font-bold border border-slate-300 hover:bg-slate-100">${em.activo ? 'Desactivar' : 'Activar'}</button></td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        `;
+      }
+
+      return `
+        ${renderModuleHeader('Administración de Datos Maestros', 'Gestión centralizada de catálogos base para recepción, proceso y despacho.', ['HU-01'])}
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-5">
+          <div class="flex flex-wrap gap-2 border-b border-slate-200 pb-4">
+            ${tabs.map(t => `
+              <button onclick="state.maestrosTab='${t.id}'; renderMain();"
+                class="px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 ${
+                  tab === t.id ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                }">
+                <i class="fa-solid ${t.icon}"></i>${t.label}
+              </button>
+            `).join('')}
+          </div>
+          ${formHtml}
+          <div class="overflow-x-auto border border-slate-200 rounded-xl">${tableHtml}</div>
+        </div>
+      `;
+    }
+
+    // --- MÓDULO 3: RECEPCIÓN DE FRUTA (HU-02, HU-03) ---
+    function viewRecepcion() {
+      const nextNum = String(state.lotes.length + 1).padStart(3, '0');
+      const nextRecId = `REC-2026-${nextNum}`;
+
+      return `
+        ${renderModuleHeader('Recepción de Fruta en Planta', 'Generación de identificador único vinculado a productor/cosecha y registro de pesaje en romana.', ['HU-02', 'HU-03'])}
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-5 pb-3 border-b border-slate-200">
+            <h2 class="font-bold text-lg text-slate-900"><i class="fa-solid fa-scale-balanced text-emerald-600 mr-2"></i>Nuevo Ingreso de Fruta</h2>
+            <span class="px-3 py-1 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-lg font-mono text-sm font-extrabold">
+              ID Automático (HU-02): ${nextRecId}
+            </span>
+          </div>
+
+          <form onsubmit="registrarRecepcion(event)" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Productor (HU-02) *</label>
+              <select id="rec-productor" required class="w-full px-3 py-3 rounded-xl border border-slate-300 bg-white text-sm font-semibold">
+                ${state.productores.filter(p => p.activo).map(p => `<option value="${p.id}">${p.nombre}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Predio / Cuartel (HU-02) *</label>
+              <select id="rec-predio" required class="w-full px-3 py-3 rounded-xl border border-slate-300 bg-white text-sm font-semibold">
+                ${state.predios.filter(pr => pr.activo).map(pr => `<option value="${pr.id}">${pr.nombre} (${pr.csg})</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Fecha de Cosecha (HU-02) *</label>
+              <input type="date" id="rec-cosecha" value="2026-11-28" required class="w-full px-3 py-3 rounded-xl border border-slate-300 text-sm font-semibold">
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Especie y Variedad (HU-03) *</label>
+              <select id="rec-especie" required class="w-full px-3 py-3 rounded-xl border border-slate-300 bg-white text-sm font-semibold">
+                ${state.especies.filter(e => e.activo).map(e => `<option value="${e.especie}|${e.variedad}">${e.especie} · ${e.variedad}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Cantidad de Bins (HU-03) *</label>
+              <input type="number" id="rec-bins" min="1" max="200" placeholder="Ej. 28" required class="w-full px-3 py-3 rounded-xl border border-slate-300 text-sm font-semibold">
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Peso Neto Recibido Kg (HU-03) *</label>
+              <input type="number" id="rec-peso" min="100" step="10" placeholder="Ej. 10360" required class="w-full px-3 py-3 rounded-xl border border-slate-300 text-sm font-semibold">
+            </div>
+
+            <div class="md:col-span-2">
+              <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Observaciones de Ingreso</label>
+              <input type="text" id="rec-obs" placeholder="Condición sanitaria, temperatura de llegada, guía agrícola..." class="w-full px-3 py-3 rounded-xl border border-slate-300 text-sm">
+            </div>
+            <div class="flex items-end">
+              <button type="submit" class="w-full py-3 px-5 bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold rounded-xl shadow-md text-sm industrial-btn">
+                <i class="fa-solid fa-floppy-disk mr-2"></i>Registrar Recepción y Lote
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- TABLA HISTÓRICA DE RECEPCIONES -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+            <h3 class="font-bold text-slate-900">Historial de Recepciones y Lotes Generados</h3>
+            <span class="text-xs font-bold text-slate-500">${state.lotes.length} registros</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-slate-100 text-xs uppercase font-bold text-slate-700">
+                <tr>
+                  <th class="px-4 py-3">ID Recepción / Lote</th>
+                  <th class="px-4 py-3">Productor y Predio</th>
+                  <th class="px-4 py-3">Cosecha</th>
+                  <th class="px-4 py-3">Fruta</th>
+                  <th class="px-4 py-3">Bins / Peso Neto</th>
+                  <th class="px-4 py-3">Estado Calidad</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-200">
+                ${state.lotes.map(l => {
+                  const prd = state.productores.find(p => p.id === l.productorId);
+                  const pre = state.predios.find(p => p.id === l.predioId);
+                  const badge = l.estadoCalidad === 'Aceptado' ? 'bg-emerald-100 text-emerald-800' :
+                                l.estadoCalidad === 'Observado' ? 'bg-amber-100 text-amber-800' :
+                                l.estadoCalidad === 'Rechazado' ? 'bg-red-100 text-red-800' :
+                                'bg-slate-200 text-slate-800';
+                  return `
+                    <tr class="hover:bg-slate-50">
+                      <td class="px-4 py-3 font-mono text-xs">
+                        <div class="font-extrabold text-slate-900">${l.recepcionId}</div>
+                        <div class="text-emerald-700 font-bold">${l.id}</div>
+                      </td>
+                      <td class="px-4 py-3">
+                        <div class="font-semibold text-slate-900">${prd ? prd.nombre : l.productorId}</div>
+                        <div class="text-xs text-slate-500">${pre ? pre.nombre : l.predioId}</div>
+                      </td>
+                      <td class="px-4 py-3 text-xs font-semibold">${l.fechaCosecha}</td>
+                      <td class="px-4 py-3 font-semibold">${l.especie} · ${l.variedad}</td>
+                      <td class="px-4 py-3 font-semibold">${l.bins} bins · ${Number(l.pesoNetoKg).toLocaleString('es-CL')} kg</td>
+                      <td class="px-4 py-3"><span class="px-2.5 py-1 rounded-full text-xs font-extrabold ${badge}">${l.estadoCalidad}</span></td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    // --- MÓDULO 4: CONTROL DE CALIDAD Y BLOQUEOS (HU-04, HU-05, HU-06) ---
+    function viewCalidad() {
+      return `
+        ${renderModuleHeader('Control de Calidad y Bloqueo de Lotes', 'Muestreo de laboratorio, dictamen de calidad y bloqueo automático de lotes no conformes.', ['HU-04', 'HU-05', 'HU-06'])}
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- FORMULARIO DE MUESTREO Y DICTAMEN (HU-04, HU-05) -->
+          <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
+            <h2 class="font-bold text-lg text-slate-900 border-b border-slate-200 pb-3">
+              <i class="fa-solid fa-vial text-emerald-600 mr-2"></i>Análisis y Clasificación de Lote
+            </h2>
+            <form onsubmit="guardarAnalisisCalidad(event)" class="space-y-3.5">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Seleccionar Lote Recibido *</label>
+                <select id="cal-lote-id" class="w-full px-3 py-3 rounded-xl border border-slate-300 bg-white text-sm font-bold">
+                  ${state.lotes.map(l => `<option value="${l.id}">${l.id} · ${l.especie} ${l.variedad} (${l.estadoCalidad})</option>`).join('')}
+                </select>
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Muestra Tomada *</label>
+                  <input required id="cal-muestra" value="200 frutos (4 bins)" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm">
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Sólidos Solubles (Brix) *</label>
+                  <input required id="cal-brix" value="18.2°" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm">
+                </div>
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Firmeza Pulpa *</label>
+                  <input required id="cal-firmeza" value="79 Durofel" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm">
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Evidencia Adjunta</label>
+                  <input id="cal-evidencia" value="evidencia_lab_2026.jpg" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm">
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Defectos / Observaciones *</label>
+                <input required id="cal-defectos" placeholder="Ej. 1.2% partidura leve / 5% pudrición" value="1.2% partidura leve" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm">
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Clasificación / Dictamen (HU-05) *</label>
+                <select id="cal-dictamen" class="w-full px-3 py-3 rounded-xl border-2 border-slate-400 bg-slate-50 text-sm font-extrabold">
+                  <option value="Aceptado">ACEPTADO (Habilita ingreso a producción)</option>
+                  <option value="Observado">OBSERVADO (Bloqueo automático HU-06)</option>
+                  <option value="Rechazado">RECHAZADO (Bloqueo automático HU-06)</option>
+                </select>
+              </div>
+              <button type="submit" class="w-full py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold rounded-xl text-sm shadow-md industrial-btn">
+                <i class="fa-solid fa-stamp mr-2"></i>Registrar Análisis y Clasificar Lote
+              </button>
+            </form>
+          </div>
+
+          <!-- LISTADO DE LOTES Y REGLA DE BLOQUEO / LIBERACIÓN (HU-06) -->
+          <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+            <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+              <h2 class="font-bold text-base"><i class="fa-solid fa-lock text-amber-400 mr-2"></i>Control de Bloqueos y Liberación Autorizada (HU-06)</h2>
+            </div>
+            <div class="p-4 bg-amber-50 border-b border-amber-200 text-xs text-amber-900 font-semibold">
+              <i class="fa-solid fa-shield-halved mr-1"></i> Regla de Negocio HU-06: Todo lote <b>Observado</b> o <b>Rechazado</b> queda impedido de entrar a Órdenes de Proceso hasta que el Jefe de Calidad registre una liberación autorizada.
+            </div>
+            <div class="divide-y divide-slate-200 overflow-y-auto">
+              ${state.lotes.map(l => `
+                <div class="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${l.bloqueado ? 'bg-red-50/40' : ''}">
+                  <div class="space-y-1">
+                    <div class="flex items-center gap-2">
+                      <span class="font-mono font-extrabold text-slate-900">${l.id}</span>
+                      <span class="text-sm font-bold text-slate-700">· ${l.especie} ${l.variedad}</span>
+                      <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold ${
+                        l.estadoCalidad === 'Aceptado' ? 'bg-emerald-100 text-emerald-800' :
+                        l.estadoCalidad === 'Observado' ? 'bg-amber-100 text-amber-800' :
+                        l.estadoCalidad === 'Rechazado' ? 'bg-red-100 text-red-800' : 'bg-slate-200 text-slate-700'
+                      }">${l.estadoCalidad}</span>
+                    </div>
+                    ${l.calidad ? `
+                      <p class="text-xs text-slate-600">Muestra: ${l.calidad.muestra} | Brix: <b>${l.calidad.brix}</b> | Firmeza: <b>${l.calidad.firmeza}</b> | Defectos: ${l.calidad.defectos}</p>
+                      ${l.bloqueado ? `<p class="text-xs font-bold text-red-700"><i class="fa-solid fa-ban mr-1"></i>${l.calidad.motivoBloqueo}</p>` : ''}
+                      ${l.calidad.liberadoPor ? `<p class="text-xs font-bold text-emerald-700"><i class="fa-solid fa-unlock mr-1"></i>Liberado con autorización por: ${l.calidad.liberadoPor}</p>` : ''}
+                    ` : `<p class="text-xs text-slate-500 italic">Pendiente de toma de muestra en laboratorio.</p>`}
+                  </div>
+                  <div class="shrink-0">
+                    ${l.bloqueado && (l.estadoCalidad === 'Observado' || l.estadoCalidad === 'Rechazado') ? `
+                      <button onclick="liberarLoteAutorizado('${l.id}')" class="px-4 py-2.5 bg-amber-600 hover:bg-amber-500 text-white text-xs font-extrabold rounded-xl shadow">
+                        <i class="fa-solid fa-unlock-keyhole mr-1"></i>Liberar Lote con Autorización
+                      </button>
+                    ` : l.bloqueado ? `
+                      <span class="px-3 py-1.5 bg-slate-200 text-slate-600 rounded-xl text-xs font-bold">Requiere Análisis</span>
+                    ` : `
+                      <span class="px-3 py-1.5 bg-emerald-100 text-emerald-800 rounded-xl text-xs font-bold"><i class="fa-solid fa-check mr-1"></i>Apto Producción</span>
+                    `}
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // --- MÓDULO 5: ÓRDENES DE PROCESO Y PRODUCCIÓN (HU-07, HU-08) ---
+    function viewProduccion() {
+      const lotesHabilitados = state.lotes.filter(l => !l.bloqueado && l.estadoCalidad === 'Aceptado');
+      const lotesBloqueadosCount = state.lotes.filter(l => l.bloqueado).length;
+
+      return `
+        ${renderModuleHeader('Órdenes de Proceso y Producción', 'Planificación de líneas de packing solo con lotes habilitados y cálculo de rendimiento real.', ['HU-07', 'HU-08'])}
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <!-- CREAR ORDEN DE PROCESO (HU-07) -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
+            <h2 class="font-bold text-lg text-slate-900 border-b border-slate-200 pb-3">
+              <i class="fa-solid fa-clipboard-list text-emerald-600 mr-2"></i>Crear Orden de Proceso (HU-07)
+            </h2>
+            <div class="p-3 bg-blue-50 border border-blue-200 rounded-xl text-xs text-blue-900 font-semibold">
+              <i class="fa-solid fa-filter mr-1"></i> Filtro activo HU-06/HU-07: Solo se muestran lotes <b>Aceptados/Liberados</b> (${lotesHabilitados.length} disponibles, ${lotesBloqueadosCount} bloqueados ocultos).
+            </div>
+            <form onsubmit="crearOrdenProceso(event)" class="space-y-3.5">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Lote Habilitado *</label>
+                <select id="op-lote" required class="w-full px-3 py-3 rounded-xl border border-slate-300 bg-white text-sm font-bold">
+                  ${lotesHabilitados.map(l => `<option value="${l.id}">${l.id} · ${l.especie} ${l.variedad} (${l.pesoNetoKg} kg)</option>`).join('')}
+                </select>
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Exportador Cliente *</label>
+                  <select id="op-exportador" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-semibold">
+                    ${state.exportadores.map(ex => `<option value="${ex.id}">${ex.nombre}</option>`).join('')}
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Formato Embalaje *</label>
+                  <select id="op-embalaje" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-semibold">
+                    ${state.embalajes.filter(e => e.activo).map(e => `<option value="${e.id}">${e.nombre}</option>`).join('')}
+                  </select>
+                </div>
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Mercado de Destino *</label>
+                  <input required id="op-destino" value="China (Shanghái)" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold">
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Prioridad Línea *</label>
+                  <select id="op-prioridad" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-bold">
+                    <option value="Alta">Alta (Urgente Embarque)</option>
+                    <option value="Normal">Normal</option>
+                  </select>
+                </div>
+              </div>
+              <button type="submit" class="w-full py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold rounded-xl text-sm shadow-md industrial-btn">
+                <i class="fa-solid fa-play mr-2"></i>Crear y Lanzar Orden de Proceso
+              </button>
+            </form>
+          </div>
+
+          <!-- REGISTRO DE PRODUCCIÓN Y RENDIMIENTO (HU-08) -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
+            <h2 class="font-bold text-lg text-slate-900 border-b border-slate-200 pb-3">
+              <i class="fa-solid fa-calculator text-emerald-600 mr-2"></i>Registro de Producción y Rendimiento (HU-08)
+            </h2>
+            <form onsubmit="registrarProduccionRendimiento(event)" class="space-y-3.5">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Orden de Proceso *</label>
+                <select id="prod-orden" class="w-full px-3 py-3 rounded-xl border border-slate-300 bg-white text-sm font-bold">
+                  ${state.ordenes.map(o => `<option value="${o.id}">${o.id} · Lote ${o.loteId} (${o.estado})</option>`).join('')}
+                </select>
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Cajas Embaladas Producidas *</label>
+                  <input required type="number" id="prod-cajas" min="1" value="1600" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-bold">
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Descarte / Merma (Kg) *</label>
+                  <input required type="number" id="prod-descarte" min="0" value="720" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-bold">
+                </div>
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Cajas Cartón Consumidas *</label>
+                  <input required type="number" id="prod-mat-cajas" min="1" value="1605" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm">
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Bolsas MAP Consumidas *</label>
+                  <input required type="number" id="prod-mat-bolsas" min="0" value="1600" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm">
+                </div>
+              </div>
+              <button type="submit" class="w-full py-3 bg-slate-900 hover:bg-emerald-600 text-white font-extrabold rounded-xl text-sm shadow-md industrial-btn">
+                <i class="fa-solid fa-chart-line mr-2"></i>Calcular Rendimiento y Descontar Insumos
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <!-- TABLA DE ÓRDENES Y RENDIMIENTO -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 font-bold text-slate-900">
+            Órdenes de Proceso y Balance de Rendimiento
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-slate-100 text-xs uppercase font-bold text-slate-700">
+                <tr>
+                  <th class="px-4 py-3">Orden</th>
+                  <th class="px-4 py-3">Lote Origen</th>
+                  <th class="px-4 py-3">Destino / Prioridad</th>
+                  <th class="px-4 py-3">Producción</th>
+                  <th class="px-4 py-3">Descarte</th>
+                  <th class="px-4 py-3">Rendimiento %</th>
+                  <th class="px-4 py-3">Estado</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-200">
+                ${state.ordenes.map(o => `
+                  <tr class="hover:bg-slate-50">
+                    <td class="px-4 py-3 font-mono font-extrabold text-slate-900">${o.id}</td>
+                    <td class="px-4 py-3 font-mono text-emerald-700 font-bold">${o.loteId}</td>
+                    <td class="px-4 py-3">${o.destino} <span class="text-xs px-2 py-0.5 rounded bg-slate-200 font-bold ml-1">${o.prioridad}</span></td>
+                    <td class="px-4 py-3 font-bold">${Number(o.cajasProducidas).toLocaleString('es-CL')} cajas</td>
+                    <td class="px-4 py-3 text-slate-600">${o.descarteKg} kg</td>
+                    <td class="px-4 py-3"><span class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 font-extrabold">${o.rendimientoPct}%</span></td>
+                    <td class="px-4 py-3 font-bold text-slate-700">${o.estado}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    // --- MÓDULO 6: GESTIÓN DE PALLETS, ETIQUETAS Y CÁMARAS (HU-09, HU-10, HU-11, HU-12) ---
+    function viewPallets() {
+      const labelPallet = state.pallets.find(p => p.id === state.selectedLabelPalletId) || state.pallets[0];
+      const nextPalId = `PAL-2026-${101 + state.pallets.length}`;
+
+      return `
+        ${renderModuleHeader('Gestión de Pallets, Etiquetas y Cámaras de Frío', 'Generación de ID único, reimpresión auditada de etiquetas, traslado entre cámaras y bloqueo preventivo.', ['HU-09', 'HU-10', 'HU-11', 'HU-12'])}
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- GENERADOR DE PALLET (HU-09) -->
+          <div class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+              <h2 class="font-bold text-lg text-slate-900"><i class="fa-solid fa-plus-circle text-emerald-600 mr-2"></i>Armar Nuevo Pallet (HU-09)</h2>
+              <span class="font-mono text-xs font-extrabold px-2.5 py-1 bg-emerald-100 text-emerald-800 rounded-lg">Próximo ID: ${nextPalId}</span>
+            </div>
+            <form onsubmit="crearPallet(event)" class="space-y-3.5">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Orden de Proceso Activa *</label>
+                <select id="pal-orden" class="w-full px-3 py-3 rounded-xl border border-slate-300 bg-white text-sm font-bold">
+                  ${state.ordenes.map(o => `<option value="${o.id}">${o.id} · Lote ${o.loteId} (${o.destino})</option>`).join('')}
+                </select>
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Cantidad de Cajas *</label>
+                  <input required type="number" id="pal-cajas" value="80" min="10" max="120" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-bold">
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Ubicación Inicial *</label>
+                  <select id="pal-ubicacion" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-semibold">
+                    <option value="Túnel Pre-frío">Túnel Pre-frío</option>
+                    <option value="Cámara de Frío 1">Cámara de Frío 1</option>
+                    <option value="Cámara de Frío 2">Cámara de Frío 2</option>
+                    <option value="Cámara de Frío 3">Cámara de Frío 3</option>
+                  </select>
+                </div>
+              </div>
+              <button type="submit" class="w-full py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold rounded-xl text-sm shadow-md industrial-btn">
+                <i class="fa-solid fa-barcode mr-2"></i>Generar Pallet Único y Etiquetar
+              </button>
+            </form>
+          </div>
+
+          <!-- VISTA PREVIA Y REIMPRESIÓN DE ETIQUETA (HU-10) -->
+          <div class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+              <h2 class="font-bold text-lg text-slate-900"><i class="fa-solid fa-print text-emerald-600 mr-2"></i>Etiqueta Térmica y Reimpresión (HU-10)</h2>
+              <select onchange="state.selectedLabelPalletId=this.value; renderMain();" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-bold">
+                ${state.pallets.map(p => `<option value="${p.id}" ${p.id === labelPallet.id ? 'selected' : ''}>${p.id}</option>`).join('')}
+              </select>
+            </div>
+
+            <!-- ETIQUETA SIMULADA -->
+            <div id="printable-label" class="border-2 border-dashed border-slate-400 rounded-xl p-4 bg-slate-50 flex flex-col sm:flex-row items-center justify-between gap-4">
+              <div class="space-y-1 text-left">
+                <div class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-700">FRUTALSUR PACKING · CHILE</div>
+                <div class="text-2xl font-mono font-extrabold text-slate-900">${labelPallet.id}</div>
+                <div class="text-xs font-bold text-slate-700">Orden: ${labelPallet.ordenId} | Lote: ${labelPallet.loteId}</div>
+                <div class="text-xs text-slate-600">${labelPallet.especie} ${labelPallet.variedad} · <b>${labelPallet.cajas} Cajas</b></div>
+                <div class="text-[11px] font-semibold text-slate-500">Reimpresiones registradas: <b>${labelPallet.reimpresiones.length}</b></div>
+              </div>
+              <div class="bg-white p-3 rounded-xl border border-slate-300 text-center shrink-0">
+                <i class="fa-solid fa-qrcode text-5xl text-slate-900"></i>
+                <div class="text-[10px] font-mono mt-1 font-bold">${labelPallet.id}</div>
+              </div>
+            </div>
+
+            <form onsubmit="reimprimirEtiqueta(event, '${labelPallet.id}')" class="flex flex-col sm:flex-row gap-2">
+              <select id="reprint-motivo" required class="flex-1 px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-bold">
+                <option value="Etiqueta dañada por roce de grúa">Motivo: Etiqueta dañada por roce de grúa</option>
+                <option value="Código de barras ilegible por humedad">Motivo: Código de barras ilegible por humedad</option>
+                <option value="Re-paletizado / Cambio de film">Motivo: Re-paletizado / Cambio de film</option>
+              </select>
+              <button type="submit" class="px-4 py-2.5 bg-slate-900 hover:bg-emerald-600 text-white text-xs font-extrabold rounded-xl shrink-0">
+                <i class="fa-solid fa-print mr-1"></i>Reimprimir (Mantiene ID)
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <!-- UBICACIÓN EN CÁMARAS Y BLOQUEOS DE PALLETS (HU-11, HU-12) -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-6 py-4 bg-slate-900 text-white flex flex-wrap items-center justify-between gap-2">
+            <h2 class="font-bold text-base"><i class="fa-solid fa-warehouse text-sky-400 mr-2"></i>Inventario de Pallets, Cámaras de Frío y Bloqueos (HU-11 / HU-12)</h2>
+            <span class="text-xs text-slate-300">Cámaras 1, 2 y 3 operativas</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-slate-100 text-xs uppercase font-bold text-slate-700">
+                <tr>
+                  <th class="px-4 py-3">ID Pallet</th>
+                  <th class="px-4 py-3">Producto / Cajas</th>
+                  <th class="px-4 py-3">Ubicación Actual (HU-11)</th>
+                  <th class="px-4 py-3">Mover a Cámara</th>
+                  <th class="px-4 py-3">Estado / Bloqueo (HU-12)</th>
+                  <th class="px-4 py-3">Acción Bloqueo</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-200">
+                ${state.pallets.map(p => `
+                  <tr class="${p.bloqueado ? 'bg-red-50/50' : 'hover:bg-slate-50'}">
+                    <td class="px-4 py-3 font-mono font-extrabold text-slate-900">
+                      ${p.id}
+                      <div class="text-[11px] text-slate-500 font-normal">${p.ordenId}</div>
+                    </td>
+                    <td class="px-4 py-3">
+                      <div class="font-bold">${p.especie} ${p.variedad}</div>
+                      <div class="text-xs text-slate-500">${p.cajas} cajas · ${p.movimientos.length} mov.</div>
+                    </td>
+                    <td class="px-4 py-3">
+                      <span class="px-2.5 py-1 rounded-lg bg-sky-100 text-sky-900 text-xs font-extrabold">
+                        <i class="fa-solid fa-snowflake mr-1"></i>${p.ubicacion}
+                      </span>
+                    </td>
+                    <td class="px-4 py-3">
+                      ${p.estado === 'Despachado' ? '<span class="text-xs text-slate-400">Despachado</span>' : `
+                        <select onchange="moverPalletCamara('${p.id}', this.value)" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-bold bg-white">
+                          <option value="">Trasladar a...</option>
+                          <option value="Cámara de Frío 1">Cámara de Frío 1</option>
+                          <option value="Cámara de Frío 2">Cámara de Frío 2</option>
+                          <option value="Cámara de Frío 3">Cámara de Frío 3</option>
+                          <option value="Andén de Despacho">Andén de Despacho</option>
+                        </select>
+                      `}
+                    </td>
+                    <td class="px-4 py-3">
+                      ${p.bloqueado ? `
+                        <span class="px-2.5 py-1 rounded-full bg-red-100 text-red-800 text-xs font-extrabold">BLOQUEADO</span>
+                        <div class="text-[11px] text-red-700 font-semibold mt-1 max-w-xs">${p.motivoBloqueo}</div>
+                      ` : `
+                        <span class="px-2.5 py-1 rounded-full ${p.estado === 'Despachado' ? 'bg-slate-200 text-slate-700' : 'bg-emerald-100 text-emerald-800'} text-xs font-extrabold">${p.estado}</span>
+                      `}
+                    </td>
+                    <td class="px-4 py-3">
+                      ${p.estado === 'Despachado' ? '-' : p.bloqueado ? `
+                        <button onclick="toggleBloqueoPallet('${p.id}')" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-lg">
+                          <i class="fa-solid fa-unlock mr-1"></i>Liberar
+                        </button>
+                      ` : `
+                        <button onclick="toggleBloqueoPallet('${p.id}')" class="px-3 py-1.5 bg-red-600 hover:bg-red-500 text-white text-xs font-bold rounded-lg">
+                          <i class="fa-solid fa-lock mr-1"></i>Bloquear
+                        </button>
+                      `}
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    // --- MÓDULO 7: INVENTARIO DE MATERIALES (HU-13, HU-14) ---
+    function viewMateriales() {
+      return `
+        ${renderModuleHeader('Gestión de Materiales de Embalaje', 'Control de existencias y regla de autorización obligatoria para ajustes post-cierre de turno.', ['HU-13', 'HU-14'])}
+
+        <!-- INTERRUPTOR DE TURNO CERRADO (HU-14) -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="flex items-center gap-3">
+            <div class="p-3 rounded-xl ${state.turnoCerrado ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}">
+              <i class="fa-solid ${state.turnoCerrado ? 'fa-lock' : 'fa-lock-open'} text-xl"></i>
+            </div>
+            <div>
+              <h2 class="font-bold text-slate-900">Estado del Turno de Bodega: <span class="${state.turnoCerrado ? 'text-amber-700' : 'text-emerald-700'}">${state.turnoCerrado ? 'TURNO CERRADO' : 'TURNO ABIERTO'}</span></h2>
+              <p class="text-xs text-slate-600">Regla HU-14: Con el turno cerrado, cualquier <b>Ajuste de Inventario</b> exige PIN de Jefe de Bodega (<b>1234</b>) y motivo obligatorio.</p>
+            </div>
+          </div>
+          <button onclick="state.turnoCerrado=!state.turnoCerrado; saveState(); renderMain();" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold shrink-0">
+            Cambiar a ${state.turnoCerrado ? 'Turno Abierto' : 'Turno Cerrado'}
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- FORMULARIO DE MOVIMIENTO DE MATERIALES -->
+          <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
+            <h2 class="font-bold text-lg text-slate-900 border-b border-slate-200 pb-3">Registrar Movimiento de Insumos</h2>
+            <form onsubmit="registrarMovimientoMaterial(event)" class="space-y-3.5">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Material de Embalaje *</label>
+                <select id="mat-id" class="w-full px-3 py-3 rounded-xl border border-slate-300 bg-white text-sm font-bold">
+                  ${state.materiales.map(m => `<option value="${m.id}">${m.nombre} (Stock: ${m.stock})</option>`).join('')}
+                </select>
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Tipo Movimiento *</label>
+                  <select id="mat-tipo" onchange="togglePinField(this.value)" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-bold">
+                    <option value="Entrada">Entrada (+)</option>
+                    <option value="Salida">Salida Manual (-)</option>
+                    <option value="Ajuste">Ajuste Inventario (+/-)</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Cantidad (ej. 500 o -30) *</label>
+                  <input required type="number" id="mat-cant" value="500" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-bold">
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Motivo / Documento *</label>
+                <input required id="mat-motivo" placeholder="Ej. Guía proveedor / Merma por humedad" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm">
+              </div>
+              <div id="mat-pin-box" class="hidden p-3 bg-amber-50 border border-amber-300 rounded-xl space-y-2">
+                <label class="block text-xs font-extrabold text-amber-900 uppercase">
+                  <i class="fa-solid fa-key mr-1"></i>PIN Autorización Jefe Bodega (HU-14) · Demo: 1234
+                </label>
+                <input type="password" id="mat-pin" placeholder="Ingrese PIN 1234" class="w-full px-3 py-2 rounded-lg border border-amber-400 bg-white text-sm font-mono font-bold">
+              </div>
+              <button type="submit" class="w-full py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold rounded-xl text-sm shadow-md">
+                Registrar Movimiento en Kardex
+              </button>
+            </form>
+          </div>
+
+          <!-- STOCK ACTUAL Y KARDEX -->
+          <div class="lg:col-span-7 space-y-6">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              ${state.materiales.map(m => {
+                const low = m.stock < m.stockMinimo;
+                return `
+                  <div class="bg-white p-4 rounded-2xl border ${low ? 'border-red-300 bg-red-50/30' : 'border-slate-200'} shadow-sm">
+                    <div class="flex justify-between items-start">
+                      <span class="font-bold text-slate-900 text-sm">${m.nombre}</span>
+                      ${low ? '<span class="px-2 py-0.5 bg-red-600 text-white text-[10px] font-extrabold rounded">BAJO STOCK</span>' : ''}
+                    </div>
+                    <div class="text-2xl font-extrabold text-slate-900 mt-2">${m.stock.toLocaleString('es-CL')} <span class="text-xs font-normal text-slate-500">${m.unidad}</span></div>
+                    <div class="text-xs text-slate-500 mt-1">Stock mínimo alerta: ${m.stockMinimo.toLocaleString('es-CL')} ${m.unidad}</div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+              <div class="px-5 py-3 bg-slate-50 border-b border-slate-200 font-bold text-sm text-slate-900">Últimos Movimientos de Materiales</div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-xs text-left">
+                  <thead class="bg-slate-100 font-bold text-slate-700 uppercase">
+                    <tr><th class="px-4 py-2.5">Fecha</th><th class="px-4 py-2.5">Material</th><th class="px-4 py-2.5">Tipo</th><th class="px-4 py-2.5">Cant.</th><th class="px-4 py-2.5">Motivo / Autorización</th></tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-200">
+                    ${state.movimientosMateriales.map(mv => `
+                      <tr>
+                        <td class="px-4 py-2.5 font-mono">${mv.fecha}</td>
+                        <td class="px-4 py-2.5 font-bold">${mv.material}</td>
+                        <td class="px-4 py-2.5">${mv.tipo}</td>
+                        <td class="px-4 py-2.5 font-mono font-extrabold">${mv.cantidad}</td>
+                        <td class="px-4 py-2.5">${mv.motivo} <span class="text-slate-400">(${mv.autorizado})</span></td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // --- MÓDULO 8: GESTIÓN DE DESPACHOS (HU-15, HU-16, HU-17, HU-18) ---
+    function viewDespachos() {
+      const palletsDisponibles = state.pallets.filter(p => p.estado !== 'Despachado');
+
+      return `
+        ${renderModuleHeader('Gestión y Validación de Despachos', 'Instrucciones de embarque, validación estricta contra bloqueos/incompatibilidades y cierre documental.', ['HU-15', 'HU-16', 'HU-17', 'HU-18'])}
+
+        <!-- CREAR INSTRUCCIÓN DE DESPACHO (HU-16) -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+          <h2 class="font-bold text-lg text-slate-900 border-b border-slate-200 pb-3 mb-4">
+            <i class="fa-solid fa-file-invoice text-emerald-600 mr-2"></i>Crear Nueva Instrucción de Despacho (HU-16)
+          </h2>
+          <form onsubmit="crearInstruccionDespacho(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Exportador *</label>
+              <select id="desp-exp" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-bold bg-white">
+                ${state.exportadores.map(e => `<option value="${e.id}">${e.nombre}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Puerto Destino *</label>
+              <input required id="desp-dest" value="China (Ningbo)" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-bold">
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Fecha Embarque *</label>
+              <input required type="date" id="desp-fecha" value="2026-11-30" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-bold">
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Transporte *</label>
+              <select id="desp-trp" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-bold bg-white">
+                ${state.transportistas.filter(t => t.activo).map(t => `<option value="${t.id}">${t.patente} · ${t.empresa}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Embalaje Requerido *</label>
+              <select id="desp-emb" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-bold bg-white">
+                ${state.embalajes.filter(e => e.activo).map(e => `<option value="${e.id}">${e.nombre}</option>`).join('')}
+              </select>
+            </div>
+            <div class="flex items-end">
+              <button type="submit" class="w-full py-2.5 px-3 bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold rounded-xl text-xs shadow">
+                <i class="fa-solid fa-plus mr-1"></i>Crear Instrucción
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- INSTRUCCIONES ACTIVAS: VALIDACIÓN (HU-15, HU-17) Y CIERRE (HU-18) -->
+        <div class="space-y-5">
+          ${state.despachos.map(d => {
+            const exp = state.exportadores.find(e => e.id === d.exportadorId);
+            const emb = state.embalajes.find(e => e.id === d.embalajeId);
+            const trp = state.transportistas.find(t => t.id === d.transportistaId);
+
+            return `
+              <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="px-6 py-4 bg-slate-900 text-white flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <div class="flex items-center gap-2">
+                      <span class="font-mono font-extrabold text-emerald-400 text-base">${d.id}</span>
+                      <span class="text-sm font-bold">· ${exp ? exp.nombre : d.exportadorId}</span>
+                      <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold ${d.estado === 'Cerrado' ? 'bg-emerald-600 text-white' : 'bg-amber-500 text-slate-950'}">${d.estado}</span>
+                    </div>
+                    <p class="text-xs text-slate-300 mt-1">
+                      Destino: <b>${d.destino}</b> | Fecha: <b>${d.fechaDespacho}</b> | Camión: <b>${trp ? trp.patente : ''}</b> | Requiere: <b>${d.especieRequerida} (${emb ? emb.nombre : ''})</b>
+                    </p>
+                  </div>
+                  <div class="text-right">
+                    <div class="text-xs text-slate-400">Progreso Carga</div>
+                    <div class="text-lg font-extrabold">${d.palletsAsignados.length} / ${d.palletsRequeridos} Pallets</div>
+                  </div>
+                </div>
+
+                <div class="p-6 grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  <!-- VALIDACIÓN DE PALLETS (HU-15 / HU-17) -->
+                  <div class="space-y-3">
+                    <h3 class="font-bold text-sm text-slate-900"><i class="fa-solid fa-barcode text-emerald-600 mr-1.5"></i>Validar y Asignar Pallet a Carga (HU-15 / HU-17)</h3>
+                    ${d.estado === 'Cerrado' ? `
+                      <p class="text-xs text-slate-500">Despacho cerrado. Pallets despachados: <b>${d.palletsAsignados.join(', ')}</b></p>
+                    ` : `
+                      <div class="flex gap-2">
+                        <select id="scan-pal-${d.id}" class="flex-1 px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-bold bg-white">
+                          ${palletsDisponibles.map(p => {
+                            const pExp = state.exportadores.find(e => e.id === p.exportadorId);
+                            return `<option value="${p.id}">${p.id} · ${p.especie} ${p.variedad} · ${pExp ? pExp.nombre : ''} ${p.bloqueado ? '[BLOQUEADO]' : ''}</option>`;
+                          }).join('')}
+                        </select>
+                        <button onclick="validarYAsignarPallet('${d.id}')" class="px-4 py-2.5 bg-slate-900 hover:bg-emerald-600 text-white text-xs font-extrabold rounded-xl shrink-0">
+                          <i class="fa-solid fa-check-double mr-1"></i>Validar y Cargar
+                        </button>
+                      </div>
+                      <p class="text-[11px] text-slate-500">Prueba seleccionar <b>PAL-2026-103</b> (Bloqueado) o <b>PAL-2026-104</b> (Otro exportador/formato) para ver las alertas de seguridad.</p>
+                    `}
+                    <div class="flex flex-wrap gap-2 pt-1">
+                      ${d.palletsAsignados.map(pid => `
+                        <span class="px-3 py-1 bg-emerald-100 text-emerald-900 border border-emerald-300 rounded-lg font-mono text-xs font-extrabold">
+                          <i class="fa-solid fa-check mr-1"></i>${pid}
+                        </span>
+                      `).join('') || '<span class="text-xs text-slate-400 italic">Aún no hay pallets cargados.</span>'}
+                    </div>
+                  </div>
+
+                  <!-- CONFIRMACIÓN Y CIERRE DE DESPACHO (HU-18) -->
+                  <div class="space-y-3 border-t lg:border-t-0 lg:border-l border-slate-200 pt-4 lg:pt-0 lg:pl-6">
+                    <h3 class="font-bold text-sm text-slate-900"><i class="fa-solid fa-flag-checkered text-emerald-600 mr-1.5"></i>Confirmación y Cierre de Salida (HU-18)</h3>
+                    ${d.estado === 'Cerrado' ? `
+                      <div class="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-900 space-y-1">
+                        <div><b>Guía Despacho / SAG:</b> ${d.guiaDespacho}</div>
+                        <div><b>Sello Contenedor:</b> ${d.selloContenedor}</div>
+                        <div><b>Diferencias / Obs:</b> ${d.diferencias || 'Sin diferencias'}</div>
+                      </div>
+                    ` : `
+                      <form onsubmit="cerrarDespacho(event, '${d.id}')" class="space-y-2.5">
+                        <div class="grid grid-cols-2 gap-2">
+                          <input required id="close-guia-${d.id}" placeholder="N° Guía Despacho / Cert. SAG *" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold">
+                          <input required id="close-sello-${d.id}" placeholder="Sello Contenedor *" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold">
+                        </div>
+                        <input id="close-dif-${d.id}" placeholder="Diferencias detectadas en carga (opcional)" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs">
+                        <button type="submit" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold rounded-xl text-xs shadow">
+                          <i class="fa-solid fa-truck-fast mr-1"></i>Confirmar Salida y Cerrar Despacho
+                        </button>
+                      </form>
+                    `}
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    // --- MÓDULO 9: TRAZABILIDAD COMPLETA (HU-19) ---
+    function viewTrazabilidad() {
+      const q = (state.selectedTraceId || '').trim().toUpperCase();
+      let pallet = state.pallets.find(p => p.id.toUpperCase() === q);
+      let lote = pallet
+        ? state.lotes.find(l => l.id === pallet.loteId)
+        : state.lotes.find(l => l.id.toUpperCase() === q || l.recepcionId.toUpperCase() === q);
+
+      if (!pallet && lote) {
+        pallet = state.pallets.find(p => p.loteId === lote.id);
+      }
+
+      const productor = lote ? state.productores.find(p => p.id === lote.productorId) : null;
+      const predio = lote ? state.predios.find(p => p.id === lote.predioId) : null;
+      const orden = pallet ? state.ordenes.find(o => o.id === pallet.ordenId) : (lote ? state.ordenes.find(o => o.loteId === lote.id) : null);
+      const despacho = pallet ? state.despachos.find(d => d.palletsAsignados.includes(pallet.id)) : null;
+
+      return `
+        ${renderModuleHeader('Consulta de Trazabilidad Integral (Origen a Destino)', 'Reconstrucción inmediata del recorrido completo de cualquier lote o pallet para auditorías SAG y clientes.', ['HU-19'])}
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
+          <div class="flex flex-col sm:flex-row gap-3">
+            <input id="trace-input" value="${state.selectedTraceId}" placeholder="Ingresa ID de Pallet (ej. PAL-2026-101) o Lote (ej. LOT-2026-001)"
+              class="flex-1 px-4 py-3 rounded-xl border-2 border-slate-300 focus:border-emerald-600 font-mono text-sm font-bold uppercase">
+            <button onclick="state.selectedTraceId=document.getElementById('trace-input').value; renderMain();"
+              class="px-6 py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold rounded-xl text-sm shadow">
+              <i class="fa-solid fa-magnifying-glass mr-2"></i>Rastrear Trazabilidad
+            </button>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <span class="font-bold text-slate-500">Accesos Rápidos:</span>
+            ${state.pallets.map(p => `<button onclick="state.selectedTraceId='${p.id}'; renderMain();" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-emerald-100 font-mono font-bold text-slate-800">${p.id}</button>`).join('')}
+            ${state.lotes.map(l => `<button onclick="state.selectedTraceId='${l.id}'; renderMain();" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-blue-100 font-mono font-bold text-slate-800">${l.id}</button>`).join('')}
+          </div>
+        </div>
+
+        ${!lote ? `
+          <div class="bg-white rounded-2xl p-10 text-center border border-slate-200">
+            <i class="fa-solid fa-circle-question text-4xl text-slate-400 mb-2"></i>
+            <p class="font-bold text-slate-700">No se encontró ningún lote o pallet con el código "${q}"</p>
+          </div>
+        ` : `
+          <!-- LÍNEA DE TIEMPO VISUAL DE 5 ETAPAS -->
+          <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
+            <div class="bg-white p-4 rounded-2xl border-t-4 border-emerald-600 shadow-sm space-y-1.5">
+              <span class="text-[11px] font-extrabold uppercase text-emerald-700">1. Origen Agrícola</span>
+              <h3 class="font-bold text-slate-900 text-sm">${productor ? productor.nombre : ''}</h3>
+              <p class="text-xs text-slate-600">Predio: <b>${predio ? predio.nombre : ''}</b> (${predio ? predio.csg : ''})</p>
+              <p class="text-xs text-slate-500">Cosecha: ${lote.fechaCosecha}</p>
+            </div>
+
+            <div class="bg-white p-4 rounded-2xl border-t-4 border-blue-600 shadow-sm space-y-1.5">
+              <span class="text-[11px] font-extrabold uppercase text-blue-700">2. Recepción Planta</span>
+              <h3 class="font-mono font-bold text-slate-900 text-sm">${lote.recepcionId} / ${lote.id}</h3>
+              <p class="text-xs text-slate-600">${lote.especie} · <b>${lote.variedad}</b></p>
+              <p class="text-xs text-slate-500">${lote.bins} bins · ${Number(lote.pesoNetoKg).toLocaleString('es-CL')} kg</p>
+            </div>
+
+            <div class="bg-white p-4 rounded-2xl border-t-4 ${lote.bloqueado ? 'border-red-600' : 'border-emerald-600'} shadow-sm space-y-1.5">
+              <span class="text-[11px] font-extrabold uppercase text-slate-700">3. Control Calidad</span>
+              <h3 class="font-bold text-sm ${lote.bloqueado ? 'text-red-700' : 'text-emerald-700'}">${lote.estadoCalidad}</h3>
+              <p class="text-xs text-slate-600">${lote.calidad ? `Brix ${lote.calidad.brix} · ${lote.calidad.firmeza}` : 'Pendiente'}</p>
+              <p class="text-xs text-slate-500">Analista: ${lote.calidad?.analista || '-'}</p>
+            </div>
+
+            <div class="bg-white p-4 rounded-2xl border-t-4 border-indigo-600 shadow-sm space-y-1.5">
+              <span class="text-[11px] font-extrabold uppercase text-indigo-700">4. Proceso y Pallet</span>
+              <h3 class="font-mono font-bold text-slate-900 text-sm">${pallet ? pallet.id : (orden ? orden.id : 'Sin procesar')}</h3>
+              <p class="text-xs text-slate-600">${pallet ? `${pallet.cajas} cajas · ${pallet.ubicacion}` : 'En espera de línea'}</p>
+              <p class="text-xs text-slate-500">${orden ? `Orden ${orden.id} (${orden.rendimientoPct}% rend.)` : ''}</p>
+            </div>
+
+            <div class="bg-white p-4 rounded-2xl border-t-4 border-slate-800 shadow-sm space-y-1.5">
+              <span class="text-[11px] font-extrabold uppercase text-slate-700">5. Destino / Despacho</span>
+              <h3 class="font-bold text-slate-900 text-sm">${despacho ? despacho.id : 'En Bodega Frío'}</h3>
+              <p class="text-xs text-slate-600">${despacho ? despacho.destino : (orden ? orden.destino : 'Pendiente asignación')}</p>
+              <p class="text-xs text-slate-500">${despacho ? `Estado: ${despacho.estado}` : 'Disponible'}</p>
+            </div>
+          </div>
+
+          ${pallet ? `
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+              <h3 class="font-bold text-base text-slate-900 mb-3"><i class="fa-solid fa-dolly text-emerald-600 mr-2"></i>Historial de Movimientos Internos del Pallet ${pallet.id}</h3>
+              <table class="w-full text-sm text-left border border-slate-200 rounded-xl overflow-hidden">
+                <thead class="bg-slate-100 text-xs uppercase font-bold text-slate-700">
+                  <tr><th class="px-4 py-2.5">Fecha / Hora</th><th class="px-4 py-2.5">Sector Origen</th><th class="px-4 py-2.5">Sector Destino</th><th class="px-4 py-2.5">Responsable</th></tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200">
+                  ${pallet.movimientos.map(m => `
+                    <tr><td class="px-4 py-2.5 font-mono text-xs">${m.fecha}</td><td class="px-4 py-2.5">${m.origen}</td><td class="px-4 py-2.5 font-bold">${m.destino}</td><td class="px-4 py-2.5">${m.usuario}</td></tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          ` : ''}
+        `}
+      `;
+    }
+
+    // --- MÓDULO 10: INFORMES DE GESTIÓN (HU-21) ---
+    function viewInformes() {
+      const rTab = state.reportTab;
+      const areas = [
+        { id: 'recepcion', label: 'Recepción' },
+        { id: 'calidad', label: 'Calidad' },
+        { id: 'produccion', label: 'Producción / Rendimiento' },
+        { id: 'pallets', label: 'Inventario Pallets' },
+        { id: 'materiales', label: 'Materiales' },
+        { id: 'despachos', label: 'Despachos' }
+      ];
+
+      // Resumen gráfico por especie
+      const kgCereza = state.lotes.filter(l => l.especie === 'Cereza').reduce((a, b) => a + Number(b.pesoNetoKg), 0);
+      const kgUva = state.lotes.filter(l => l.especie === 'Uva de Mesa').reduce((a, b) => a + Number(b.pesoNetoKg), 0);
+      const kgCiruela = state.lotes.filter(l => l.especie === 'Ciruela').reduce((a, b) => a + Number(b.pesoNetoKg), 0);
+      const maxKg = Math.max(kgCereza, kgUva, kgCiruela, 1);
+
+      return `
+        ${renderModuleHeader('Informes de Gestión y Analítica Operacional', 'Reportes filtrables por período y área operativa con descarga directa en formato CSV.', ['HU-21'])}
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
+            <div class="flex flex-wrap gap-2">
+              ${areas.map(a => `
+                <button onclick="state.reportTab='${a.id}'; renderMain();"
+                  class="px-3.5 py-2 rounded-xl text-xs font-bold ${rTab === a.id ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">
+                  ${a.label}
+                </button>
+              `).join('')}
+            </div>
+            <button onclick="exportReportCSV('${rTab}')" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold rounded-xl shadow">
+              <i class="fa-solid fa-file-csv mr-1.5"></i>Exportar Informe CSV
+            </button>
+          </div>
+
+          <!-- GRÁFICO COMPARATIVO DE VOLUMEN POR ESPECIE -->
+          <div class="bg-slate-50 p-5 rounded-xl border border-slate-200 space-y-3">
+            <h3 class="text-xs font-extrabold uppercase text-slate-600">Distribución de Volumen Recepcionado por Especie (Kg Netos)</h3>
+            <div class="space-y-2.5">
+              <div>
+                <div class="flex justify-between text-xs font-bold mb-1"><span>Cereza (Lapins / Santina)</span><span>${kgCereza.toLocaleString('es-CL')} kg</span></div>
+                <div class="w-full bg-slate-200 h-3 rounded-full overflow-hidden"><div class="bg-emerald-600 h-full" style="width:${Math.round((kgCereza/maxKg)*100)}%"></div></div>
+              </div>
+              <div>
+                <div class="flex justify-between text-xs font-bold mb-1"><span>Uva de Mesa (Red Globe / Thompson)</span><span>${kgUva.toLocaleString('es-CL')} kg</span></div>
+                <div class="w-full bg-slate-200 h-3 rounded-full overflow-hidden"><div class="bg-sky-600 h-full" style="width:${Math.round((kgUva/maxKg)*100)}%"></div></div>
+              </div>
+              <div>
+                <div class="flex justify-between text-xs font-bold mb-1"><span>Ciruela (D'Agen)</span><span>${kgCiruela.toLocaleString('es-CL')} kg</span></div>
+                <div class="w-full bg-slate-200 h-3 rounded-full overflow-hidden"><div class="bg-amber-600 h-full" style="width:${Math.round((kgCiruela/maxKg)*100)}%"></div></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- TABLA RESUMEN DEL INFORME SELECCIONADO -->
+          <div class="overflow-x-auto border border-slate-200 rounded-xl">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-slate-100 text-xs uppercase font-bold text-slate-700">
+                <tr><th class="px-4 py-3">ID Registro</th><th class="px-4 py-3">Detalle Principal</th><th class="px-4 py-3">Métrica / Volumen</th><th class="px-4 py-3">Estado</th></tr>
+              </thead>
+              <tbody class="divide-y divide-slate-200">
+                ${rTab === 'recepcion' || rTab === 'calidad' ? state.lotes.map(l => `
+                  <tr><td class="px-4 py-3 font-mono font-bold">${l.id}</td><td class="px-4 py-3">${l.especie} ${l.variedad} · ${l.fechaRecepcion}</td><td class="px-4 py-3">${l.pesoNetoKg} kg (${l.bins} bins)</td><td class="px-4 py-3 font-bold">${l.estadoCalidad}</td></tr>
+                `).join('') : rTab === 'produccion' ? state.ordenes.map(o => `
+                  <tr><td class="px-4 py-3 font-mono font-bold">${o.id}</td><td class="px-4 py-3">Lote ${o.loteId} · Destino ${o.destino}</td><td class="px-4 py-3">${o.cajasProducidas} cajas · Rend. ${o.rendimientoPct}%</td><td class="px-4 py-3 font-bold">${o.estado}</td></tr>
+                `).join('') : rTab === 'pallets' ? state.pallets.map(p => `
+                  <tr><td class="px-4 py-3 font-mono font-bold">${p.id}</td><td class="px-4 py-3">${p.especie} ${p.variedad} · ${p.ubicacion}</td><td class="px-4 py-3">${p.cajas} cajas</td><td class="px-4 py-3 font-bold">${p.bloqueado ? 'Bloqueado' : p.estado}</td></tr>
+                `).join('') : rTab === 'materiales' ? state.materiales.map(m => `
+                  <tr><td class="px-4 py-3 font-mono font-bold">${m.id}</td><td class="px-4 py-3">${m.nombre}</td><td class="px-4 py-3">Stock: ${m.stock} ${m.unidad}</td><td class="px-4 py-3 font-bold">${m.stock < m.stockMinimo ? 'Crítico' : 'Normal'}</td></tr>
+                `).join('') : state.despachos.map(d => `
+                  <tr><td class="px-4 py-3 font-mono font-bold">${d.id}</td><td class="px-4 py-3">Destino: ${d.destino} · Fecha ${d.fechaDespacho}</td><td class="px-4 py-3">${d.palletsAsignados.length}/${d.palletsRequeridos} pallets</td><td class="px-4 py-3 font-bold">${d.estado}</td></tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    // --- MÓDULO 11: PORTAL EXPORTADOR EXTERNO (HU-22) ---
+    function viewExportador() {
+      const expId = state.selectedExportadorPortal;
+      const exp = state.exportadores.find(e => e.id === expId) || state.exportadores[0];
+      const misPallets = state.pallets.filter(p => p.exportadorId === exp.id);
+      const misDespachos = state.despachos.filter(d => d.exportadorId === exp.id);
+
+      return `
+        ${renderModuleHeader('Portal Externo de Exportadores (Acceso Restringido)', 'Vista aislada por cliente exportador: consulta exclusivamente sus propios pallets, estados y embarques.', ['HU-22'])}
+
+        <div class="bg-slate-900 text-white rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="flex items-center gap-3">
+            <div class="p-3 bg-emerald-600 rounded-xl"><i class="fa-solid fa-building-shield text-xl"></i></div>
+            <div>
+              <div class="text-xs text-emerald-300 font-bold uppercase">Sesión Externa Autenticada (OR-03 / HU-22)</div>
+              <h2 class="text-lg font-extrabold">${exp.nombre} · Destino Principal: ${exp.paisDestino}</h2>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="text-xs text-slate-400">Simular Exportador:</span>
+            <select onchange="state.selectedExportadorPortal=this.value; renderMain();" class="px-3 py-2 rounded-xl bg-slate-800 border border-slate-600 text-xs font-bold text-white">
+              ${state.exportadores.map(e => `<option value="${e.id}" ${e.id === exp.id ? 'selected' : ''}>${e.nombre}</option>`).join('')}
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 font-bold text-sm text-slate-900">
+              Mis Pallets en Planta y Cámaras (${misPallets.length} propios)
+            </div>
+            <table class="w-full text-sm text-left">
+              <thead class="bg-slate-100 text-xs uppercase font-bold text-slate-700">
+                <tr><th class="px-4 py-2.5">Pallet</th><th class="px-4 py-2.5">Producto</th><th class="px-4 py-2.5">Ubicación</th><th class="px-4 py-2.5">Estado</th></tr>
+              </thead>
+              <tbody class="divide-y divide-slate-200">
+                ${misPallets.map(p => `
+                  <tr>
+                    <td class="px-4 py-3 font-mono font-bold">${p.id}</td>
+                    <td class="px-4 py-3">${p.especie} ${p.variedad} (${p.cajas} cj)</td>
+                    <td class="px-4 py-3 text-xs font-semibold">${p.ubicacion}</td>
+                    <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full text-xs font-bold ${p.bloqueado ? 'bg-red-100 text-red-800' : 'bg-emerald-100 text-emerald-800'}">${p.bloqueado ? 'Retenido Revisión' : p.estado}</span></td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 font-bold text-sm text-slate-900">
+              Mis Instrucciones de Despacho (${misDespachos.length} propias)
+            </div>
+            <table class="w-full text-sm text-left">
+              <thead class="bg-slate-100 text-xs uppercase font-bold text-slate-700">
+                <tr><th class="px-4 py-2.5">Instrucción</th><th class="px-4 py-2.5">Destino</th><th class="px-4 py-2.5">Fecha</th><th class="px-4 py-2.5">Estado</th></tr>
+              </thead>
+              <tbody class="divide-y divide-slate-200">
+                ${misDespachos.map(d => `
+                  <tr>
+                    <td class="px-4 py-3 font-mono font-bold">${d.id}</td>
+                    <td class="px-4 py-3">${d.destino}</td>
+                    <td class="px-4 py-3 text-xs">${d.fechaDespacho}</td>
+                    <td class="px-4 py-3 font-bold">${d.estado} (${d.palletsAsignados.length}/${d.palletsRequeridos})</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    // --- MÓDULO 12: OPERACIÓN EN HUERTO OFFLINE (HU-23) ---
+    function viewCampoOffline() {
+      return `
+        ${renderModuleHeader('Operación en Huerto Sin Conexión (Modo Campo)', 'Captura móvil de cosecha y envío de bins sin cobertura de internet, con sincronización y detección de conflictos.', ['HU-23'])}
+
+        <div class="p-4 rounded-2xl border-2 ${state.isOnline ? 'bg-emerald-50 border-emerald-300 text-emerald-900' : 'bg-amber-50 border-amber-400 text-amber-950'} flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <i class="fa-solid ${state.isOnline ? 'fa-wifi text-emerald-600' : 'fa-plane text-amber-600'} text-2xl"></i>
+            <div>
+              <div class="font-extrabold text-sm">${state.isOnline ? 'Señal de Internet Disponible (ONLINE)' : 'MODO SIN CONEXIÓN ACTIVO (OFFLINE EN HUERTO)'}</div>
+              <p class="text-xs">Puedes desconectar el interruptor superior "ONLINE/OFFLINE", registrar envíos desde el huerto y luego reconectar para sincronizar.</p>
+            </div>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="toggleConnectionMode()" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-extrabold">
+              Cambiar a ${state.isOnline ? 'Modo Offline' : 'Modo Online'}
+            </button>
+            ${state.isOnline ? `<button onclick="syncOfflineQueue()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold"><i class="fa-solid fa-rotate mr-1"></i>Sincronizar Cola</button>` : ''}
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
+            <h2 class="font-bold text-lg text-slate-900 border-b border-slate-200 pb-3">
+              <i class="fa-solid fa-tractor text-emerald-600 mr-2"></i>Registro Rápido en Huerto
+            </h2>
+            <form onsubmit="registrarHuertoOffline(event)" class="space-y-3.5">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Productor *</label>
+                <select id="off-prd" class="w-full px-3 py-3 rounded-xl border border-slate-300 text-sm font-bold bg-white">
+                  ${state.productores.filter(p => p.activo).map(p => `<option value="${p.id}">${p.nombre}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Predio *</label>
+                <select id="off-pre" class="w-full px-3 py-3 rounded-xl border border-slate-300 text-sm font-bold bg-white">
+                  ${state.predios.filter(pr => pr.activo).map(pr => `<option value="${pr.id}">${pr.nombre}</option>`).join('')}
+                </select>
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Especie / Variedad *</label>
+                  <select id="off-esp" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-bold bg-white">
+                    ${state.especies.filter(e => e.activo).map(e => `<option value="${e.especie}|${e.variedad}">${e.especie} ${e.variedad}</option>`).join('')}
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Bins Cosechados *</label>
+                  <input required type="number" id="off-bins" value="18" min="1" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-bold">
+                </div>
+              </div>
+              <p class="text-[11px] text-slate-500">Tip: Si ingresas más de 45 bins en modo offline, al sincronizar se simulará un conflicto de capacidad para demostrar la alerta de revisión.</p>
+              <button type="submit" class="w-full py-3.5 bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold rounded-xl text-sm shadow-md">
+                <i class="fa-solid fa-hard-drive mr-2"></i>Guardar en Almacenamiento Local
+              </button>
+            </form>
+          </div>
+
+          <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+              <h2 class="font-bold text-base">Cola Local de Sincronización (IndexedDB / LocalStorage)</h2>
+              <span class="text-xs text-slate-300">${state.offlineQueue.length} registros</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm text-left">
+                <thead class="bg-slate-100 text-xs uppercase font-bold text-slate-700">
+                  <tr><th class="px-4 py-3">ID Local</th><th class="px-4 py-3">Captura</th><th class="px-4 py-3">Detalle Cosecha</th><th class="px-4 py-3">Estado Sync</th><th class="px-4 py-3">Acción</th></tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200">
+                  ${state.offlineQueue.map(q => `
+                    <tr class="${q.conflicto ? 'bg-red-50' : ''}">
+                      <td class="px-4 py-3 font-mono font-bold">${q.localId}</td>
+                      <td class="px-4 py-3 text-xs font-mono">${q.fechaCaptura}</td>
+                      <td class="px-4 py-3 font-semibold">${q.especie} ${q.variedad} · ${q.bins} bins (${q.pesoEstimadoKg} kg)</td>
+                      <td class="px-4 py-3">
+                        <span class="px-2.5 py-1 rounded-full text-xs font-extrabold ${
+                          q.estadoSync === 'Sincronizado' ? 'bg-emerald-100 text-emerald-800' :
+                          q.conflicto ? 'bg-red-100 text-red-800' : 'bg-amber-100 text-amber-800'
+                        }">${q.estadoSync}</span>
+                      </td>
+                      <td class="px-4 py-3">
+                        ${q.conflicto ? `<button onclick="resolverConflictoOffline('${q.localId}')" class="px-3 py-1 bg-red-600 text-white text-xs font-bold rounded-lg">Forzar Integración</button>` : '-'}
+                      </td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 8. CONTROLADORES DE ACCIONES INTERACTIVAS EN TIEMPO REAL
+    // =========================================================================
+    // HU-01 Maestros
+    function addMaestroProductor(e) {
+      e.preventDefault();
+      const id = `PRD-0${state.productores.length + 1}`;
+      state.productores.push({
+        id,
+        nombre: document.getElementById('m-prd-nombre').value,
+        rut: document.getElementById('m-prd-rut').value,
+        comuna: document.getElementById('m-prd-comuna').value,
+        activo: true
+      });
+      logAudit('HU-01 Maestros', `Productor creado: ${id}`);
+      saveState(); showToast('Productor registrado en catálogo maestro.'); renderMain();
+    }
+    function addMaestroPredio(e) {
+      e.preventDefault();
+      const id = `PRE-0${state.predios.length + 1}`;
+      state.predios.push({
+        id,
+        productorId: document.getElementById('m-pre-prd').value,
+        nombre: document.getElementById('m-pre-nombre').value,
+        csg: document.getElementById('m-pre-csg').value,
+        hectareas: Number(document.getElementById('m-pre-ha').value),
+        activo: true
+      });
+      logAudit('HU-01 Maestros', `Predio creado: ${id}`);
+      saveState(); showToast('Predio agrícola agregado.'); renderMain();
+    }
+    function addMaestroTransportista(e) {
+      e.preventDefault();
+      const id = `TRP-0${state.transportistas.length + 1}`;
+      state.transportistas.push({
+        id,
+        empresa: document.getElementById('m-trp-emp').value,
+        patente: document.getElementById('m-trp-pat').value.toUpperCase(),
+        chofer: document.getElementById('m-trp-cho').value,
+        activo: true
+      });
+      logAudit('HU-01 Maestros', `Transportista creado: ${id}`);
+      saveState(); showToast('Transportista registrado.'); renderMain();
+    }
+    function addMaestroEspecie(e) {
+      e.preventDefault();
+      const id = `ESP-0${state.especies.length + 1}`;
+      state.especies.push({
+        id,
+        especie: document.getElementById('m-esp-nombre').value,
+        variedad: document.getElementById('m-esp-var').value,
+        codigo: document.getElementById('m-esp-cod').value.toUpperCase(),
+        activo: true
+      });
+      logAudit('HU-01 Maestros', `Variedad agregada: ${id}`);
+      saveState(); showToast('Especie/variedad registrada.'); renderMain();
+    }
+    function addMaestroEmbalaje(e) {
+      e.preventDefault();
+      const id = `EMB-0${state.embalajes.length + 1}`;
+      state.embalajes.push({
+        id,
+        nombre: document.getElementById('m-emb-nom').value,
+        pesoKg: Number(document.getElementById('m-emb-peso').value),
+        mercado: document.getElementById('m-emb-mer').value,
+        activo: true
+      });
+      logAudit('HU-01 Maestros', `Embalaje agregado: ${id}`);
+      saveState(); showToast('Tipo de embalaje agregado.'); renderMain();
+    }
+    function toggleMaestroStatus(collection, id) {
+      const item = state[collection].find(x => x.id === id);
+      if (item) {
+        item.activo = !item.activo;
+        logAudit('HU-01 Maestros', `Cambio estado ${id} a ${item.activo ? 'Activo' : 'Inactivo'}`);
+        saveState(); showToast(`Estado actualizado para ${id}.`, 'info'); renderMain();
+      }
+    }
+
+    // HU-02 & HU-03 Recepción
+    function registrarRecepcion(e) {
+      e.preventDefault();
+      const nextNum = String(state.lotes.length + 1).padStart(3, '0');
+      const [especie, variedad] = document.getElementById('rec-especie').value.split('|');
+      const nuevoLote = {
+        id: `LOT-2026-${nextNum}`,
+        recepcionId: `REC-2026-${nextNum}`,
+        productorId: document.getElementById('rec-productor').value,
+        predioId: document.getElementById('rec-predio').value,
+        fechaCosecha: document.getElementById('rec-cosecha').value,
+        fechaRecepcion: nowStr(),
+        especie,
+        variedad,
+        bins: Number(document.getElementById('rec-bins').value),
+        pesoNetoKg: Number(document.getElementById('rec-peso').value),
+        observaciones: document.getElementById('rec-obs').value || 'Sin observaciones',
+        estadoCalidad: 'Pendiente Calidad',
+        bloqueado: true,
+        calidad: null
+      };
+      state.lotes.unshift(nuevoLote);
+      logAudit('HU-02/03 Recepción', `Recepción ${nuevoLote.recepcionId} -> Lote ${nuevoLote.id} (${nuevoLote.pesoNetoKg} kg ${especie})`);
+      saveState();
+      showToast(`Recepción ${nuevoLote.recepcionId} registrada y lote ${nuevoLote.id} enviado a Control de Calidad.`);
+      renderAll();
+    }
+
+    // HU-04, HU-05 & HU-06 Calidad
+    function guardarAnalisisCalidad(e) {
+      e.preventDefault();
+      const loteId = document.getElementById('cal-lote-id').value;
+      const dictamen = document.getElementById('cal-dictamen').value;
+      const defectos = document.getElementById('cal-defectos').value;
+      const lote = state.lotes.find(l => l.id === loteId);
+      if (!lote) return;
+
+      const isBlocked = dictamen !== 'Aceptado';
+      lote.estadoCalidad = dictamen;
+      lote.bloqueado = isBlocked;
+      lote.calidad = {
+        muestra: document.getElementById('cal-muestra').value,
+        brix: document.getElementById('cal-brix').value,
+        firmeza: document.getElementById('cal-firmeza').value,
+        defectos,
+        evidencia: document.getElementById('cal-evidencia').value,
+        analista: getRoleLabel(),
+        motivoBloqueo: isBlocked ? `Bloqueo automático HU-06: Lote ${dictamen} (${defectos})` : '',
+        liberadoPor: ''
+      };
+
+      logAudit('HU-04/05/06 Calidad', `Lote ${loteId} clasificado como ${dictamen}. Bloqueado: ${isBlocked}`);
+      saveState();
+      if (isBlocked) {
+        showToast(`Lote ${loteId} clasificado como ${dictamen} y BLOQUEADO automáticamente para producción (HU-06).`, 'warning');
+      } else {
+        showToast(`Lote ${loteId} ACEPTADO y habilitado para Órdenes de Proceso.`);
+      }
+      renderAll();
+    }
+
+    function liberarLoteAutorizado(loteId) {
+      if (state.currentRole !== 'ADMIN' && state.currentRole !== 'CALIDAD') {
+        showToast('Acceso denegado (RNF-04): Solo Jefe de Calidad o Administrador puede liberar lotes bloqueados.', 'error');
+        return;
+      }
+      const lote = state.lotes.find(l => l.id === loteId);
+      if (!lote) return;
+      lote.bloqueado = false;
+      lote.estadoCalidad = 'Aceptado';
+      if (lote.calidad) {
+        lote.calidad.liberadoPor = getRoleLabel() + ' (' + nowStr() + ')';
+      }
+      logAudit('HU-06 Liberación Calidad', `Lote ${loteId} liberado con autorización por ${getRoleLabel()}`);
+      saveState();
+      showToast(`Lote ${loteId} liberado con autorización y habilitado para producción.`);
+      renderAll();
+    }
+
+    // HU-07 & HU-08 Producción
+    function crearOrdenProceso(e) {
+      e.preventDefault();
+      const loteId = document.getElementById('op-lote').value;
+      const lote = state.lotes.find(l => l.id === loteId);
+      if (!lote || lote.bloqueado) {
+        showToast('Error HU-06: El lote seleccionado está bloqueado por Calidad.', 'error');
+        return;
+      }
+      const nextId = `OP-2026-${301 + state.ordenes.length}`;
+      state.ordenes.unshift({
+        id: nextId,
+        loteId,
+        exportadorId: document.getElementById('op-exportador').value,
+        embalajeId: document.getElementById('op-embalaje').value,
+        prioridad: document.getElementById('op-prioridad').value,
+        destino: document.getElementById('op-destino').value,
+        estado: 'En Proceso',
+        cajasProducidas: 0,
+        descarteKg: 0,
+        rendimientoPct: 0,
+        materialesConsumidos: { cajas5kg: 0, bolsasMap: 0, etiquetas: 0 }
+      });
+      logAudit('HU-07 Producción', `Orden ${nextId} creada con lote habilitado ${loteId}`);
+      saveState();
+      showToast(`Orden de Proceso ${nextId} creada correctamente.`);
+      renderAll();
+    }
+
+    function registrarProduccionRendimiento(e) {
+      e.preventDefault();
+      const opId = document.getElementById('prod-orden').value;
+      const orden = state.ordenes.find(o => o.id === opId);
+      if (!orden) return;
+      const lote = state.lotes.find(l => l.id === orden.loteId);
+      const emb = state.embalajes.find(em => em.id === orden.embalajeId);
+
+      const cajas = Number(document.getElementById('prod-cajas').value);
+      const descarte = Number(document.getElementById('prod-descarte').value);
+      const matCajas = Number(document.getElementById('prod-mat-cajas').value);
+      const matBolsas = Number(document.getElementById('prod-mat-bolsas').value);
+
+      const pesoEmbalado = cajas * (emb ? emb.pesoKg : 5);
+      const pesoEntrada = lote ? lote.pesoNetoKg : (pesoEmbalado + descarte);
+      const rend = Math.min(100, Number(((pesoEmbalado / pesoEntrada) * 100).toFixed(1)));
+
+      orden.cajasProducidas = cajas;
+      orden.descarteKg = descarte;
+      orden.rendimientoPct = rend;
+      orden.estado = 'Completada';
+      orden.materialesConsumidos = { cajas5kg: matCajas, bolsasMap: matBolsas, etiquetas: Math.ceil(cajas / 80) };
+
+      // Descontar del inventario de materiales (HU-08 / HU-13)
+      const m1 = state.materiales.find(m => m.id === 'MAT-01');
+      const m3 = state.materiales.find(m => m.id === 'MAT-03');
+      if (m1) m1.stock = Math.max(0, m1.stock - matCajas);
+      if (m3) m3.stock = Math.max(0, m3.stock - matBolsas);
+
+      state.movimientosMateriales.unshift({
+        fecha: nowStr(),
+        material: 'Cajas + Bolsas MAP',
+        tipo: 'Consumo Línea (HU-08)',
+        cantidad: `-${matCajas} / -${matBolsas}`,
+        motivo: `Orden ${opId}`,
+        usuario: getRoleLabel(),
+        autorizado: 'Automático'
+      });
+
+      logAudit('HU-08 Rendimiento', `Cierre ${opId}: ${cajas} cajas, rendimiento ${rend}%, insumos descontados.`);
+      saveState();
+      showToast(`Producción registrada para ${opId}. Rendimiento calculado: ${rend}%.`);
+      renderAll();
+    }
+
+    // HU-09, HU-10, HU-11, HU-12 Pallets
+    function crearPallet(e) {
+      e.preventDefault();
+      const opId = document.getElementById('pal-orden').value;
+      const orden = state.ordenes.find(o => o.id === opId);
+      const lote = orden ? state.lotes.find(l => l.id === orden.loteId) : state.lotes[0];
+      const nextPalId = `PAL-2026-${101 + state.pallets.length}`;
+      const ubicacion = document.getElementById('pal-ubicacion').value;
+
+      state.pallets.unshift({
+        id: nextPalId,
+        ordenId: opId,
+        loteId: lote.id,
+        exportadorId: orden ? orden.exportadorId : 'EXP-01',
+        especie: lote.especie,
+        variedad: lote.variedad,
+        embalajeId: orden ? orden.embalajeId : 'EMB-01',
+        cajas: Number(document.getElementById('pal-cajas').value),
+        condicionCalidad: 'Aprobado Exportación',
+        ubicacion,
+        bloqueado: false,
+        motivoBloqueo: '',
+        estado: 'En Cámara',
+        reimpresiones: [],
+        movimientos: [{ fecha: nowStr(), origen: 'Paletizado Línea', destino: ubicacion, usuario: getRoleLabel() }]
+      });
+      state.selectedLabelPalletId = nextPalId;
+      logAudit('HU-09 Pallets', `Pallet ${nextPalId} generado para orden ${opId} en ${ubicacion}`);
+      saveState();
+      showToast(`Pallet ${nextPalId} generado e identificado con etiqueta.`);
+      renderAll();
+    }
+
+    function reimprimirEtiqueta(e, palletId) {
+      e.preventDefault();
+      const pallet = state.pallets.find(p => p.id === palletId);
+      if (!pallet) return;
+      const motivo = document.getElementById('reprint-motivo').value;
+      pallet.reimpresiones.push({ fecha: nowStr(), motivo, usuario: getRoleLabel() });
+      logAudit('HU-10 Reimpresión', `Reimpresión etiqueta ${palletId} (ID original conservado). Motivo: ${motivo}`);
+      saveState();
+      showToast(`Etiqueta de ${palletId} reimpresa manteniendo ID original. Motivo auditado.`);
+      renderMain();
+    }
+
+    function moverPalletCamara(palletId, nuevaUbicacion) {
+      if (!nuevaUbicacion) return;
+      const pallet = state.pallets.find(p => p.id === palletId);
+      if (!pallet) return;
+      const anterior = pallet.ubicacion;
+      pallet.ubicacion = nuevaUbicacion;
+      pallet.movimientos.push({ fecha: nowStr(), origen: anterior, destino: nuevaUbicacion, usuario: getRoleLabel() });
+      logAudit('HU-11 Movimiento Pallet', `${palletId} trasladado de ${anterior} a ${nuevaUbicacion}`);
+      saveState();
+      showToast(`Pallet ${palletId} trasladado a ${nuevaUbicacion}.`);
+      renderAll();
+    }
+
+    function toggleBloqueoPallet(palletId) {
+      const pallet = state.pallets.find(p => p.id === palletId);
+      if (!pallet) return;
+      if (pallet.bloqueado) {
+        if (state.currentRole !== 'ADMIN' && state.currentRole !== 'CALIDAD') {
+          showToast('Solo Jefe de Calidad o Administrador puede liberar un pallet bloqueado (HU-12).', 'error');
+          return;
+        }
+        pallet.bloqueado = false;
+        pallet.motivoBloqueo = '';
+        pallet.estado = 'En Cámara';
+        logAudit('HU-12 Liberación Pallet', `Pallet ${palletId} liberado por ${getRoleLabel()}`);
+        showToast(`Pallet ${palletId} liberado y habilitado.`);
+      } else {
+        pallet.bloqueado = true;
+        pallet.motivoBloqueo = 'Retención preventiva por revisión de calidad / instrucción exportador';
+        pallet.estado = 'Bloqueado';
+        logAudit('HU-12 Bloqueo Pallet', `Pallet ${palletId} bloqueado por ${getRoleLabel()}`);
+        showToast(`Pallet ${palletId} BLOQUEADO. No podrá ser despachado (HU-15).`, 'warning');
+      }
+      saveState();
+      renderAll();
+    }
+
+    // HU-13 & HU-14 Materiales
+    function togglePinField(tipo) {
+      const box = document.getElementById('mat-pin-box');
+      if (!box) return;
+      if (tipo === 'Ajuste' && state.turnoCerrado) box.classList.remove('hidden');
+      else box.classList.add('hidden');
+    }
+
+    function registrarMovimientoMaterial(e) {
+      e.preventDefault();
+      const matId = document.getElementById('mat-id').value;
+      const tipo = document.getElementById('mat-tipo').value;
+      const cant = Number(document.getElementById('mat-cant').value);
+      const motivo = document.getElementById('mat-motivo').value;
+      const mat = state.materiales.find(m => m.id === matId);
+      if (!mat) return;
+
+      let autorizado = 'Turno Abierto';
+      if (tipo === 'Ajuste' && state.turnoCerrado) {
+        const pin = document.getElementById('mat-pin').value;
+        if (pin !== '1234') {
+          showToast('BLOQUEADO POR REGLA HU-14: Turno cerrado. Debes ingresar el PIN de Jefe de Bodega (1234).', 'error');
+          return;
+        }
+        autorizado = 'PIN Jefe Bodega Validado';
+      }
+
+      const delta = tipo === 'Salida' ? -Math.abs(cant) : tipo === 'Entrada' ? Math.abs(cant) : cant;
+      mat.stock = Math.max(0, mat.stock + delta);
+      state.movimientosMateriales.unshift({
+        fecha: nowStr(),
+        material: mat.nombre,
+        tipo,
+        cantidad: delta > 0 ? `+${delta}` : `${delta}`,
+        motivo,
+        usuario: getRoleLabel(),
+        autorizado
+      });
+
+      logAudit('HU-13/14 Materiales', `${tipo} de ${delta} en ${mat.nombre}. Motivo: ${motivo}`);
+      saveState();
+      showToast(`Movimiento de inventario registrado (${mat.nombre}: ${delta > 0 ? '+' + delta : delta}).`);
+      renderAll();
+    }
+
+    // HU-15, HU-16, HU-17, HU-18 Despachos
+    function crearInstruccionDespacho(e) {
+      e.preventDefault();
+      const nextId = `INS-2026-0${state.despachos.length + 1}`;
+      state.despachos.unshift({
+        id: nextId,
+        exportadorId: document.getElementById('desp-exp').value,
+        destino: document.getElementById('desp-dest').value,
+        fechaDespacho: document.getElementById('desp-fecha').value,
+        transportistaId: document.getElementById('desp-trp').value,
+        especieRequerida: 'Cereza',
+        embalajeId: document.getElementById('desp-emb').value,
+        palletsRequeridos: 2,
+        palletsAsignados: [],
+        estado: 'Programada',
+        retrasado: false,
+        guiaDespacho: '',
+        selloContenedor: '',
+        diferencias: ''
+      });
+      logAudit('HU-16 Despachos', `Instrucción ${nextId} creada`);
+      saveState();
+      showToast(`Instrucción de despacho ${nextId} emitida.`);
+      renderAll();
+    }
+
+    function validarYAsignarPallet(despachoId) {
+      const desp = state.despachos.find(d => d.id === despachoId);
+      const palId = document.getElementById(`scan-pal-${despachoId}`).value;
+      const pallet = state.pallets.find(p => p.id === palId);
+      if (!desp || !pallet) return;
+
+      if (desp.palletsAsignados.includes(palId)) {
+        showToast(`El pallet ${palId} ya se encuentra cargado en esta instrucción.`, 'info');
+        return;
+      }
+
+      // REGLA HU-15: Impedir pallets bloqueados
+      if (pallet.bloqueado) {
+        logAudit('HU-15 Rechazo Despacho', `Intento bloqueado de cargar ${palId} (BLOQUEADO) en ${despachoId}`);
+        showToast(`RECHAZADO (HU-15): El pallet ${palId} está BLOQUEADO (${pallet.motivoBloqueo}). Carga impedida.`, 'error');
+        return;
+      }
+
+      // REGLA HU-17: Validar coincidencia de exportador, especie y formato de embalaje
+      if (pallet.exportadorId !== desp.exportadorId || pallet.especie !== desp.especieRequerida || pallet.embalajeId !== desp.embalajeId) {
+        logAudit('HU-17 Incompatibilidad', `Pallet ${palId} no coincide con condiciones de ${despachoId}`);
+        showToast(`RECHAZADO (HU-17): El pallet ${palId} NO coincide con el exportador, especie o formato de embalaje exigido en ${despachoId}.`, 'error');
+        return;
+      }
+
+      desp.palletsAsignados.push(palId);
+      desp.estado = 'En Carga';
+      logAudit('HU-17 Validación OK', `Pallet ${palId} validado y asignado a ${despachoId}`);
+      saveState();
+      showToast(`VALIDADO (HU-17): Pallet ${palId} cumple todas las condiciones y fue asignado a ${despachoId}.`);
+      renderAll();
+    }
+
+    function cerrarDespacho(e, despachoId) {
+      e.preventDefault();
+      const desp = state.despachos.find(d => d.id === despachoId);
+      if (!desp) return;
+      if (desp.palletsAsignados.length === 0) {
+        showToast('Debes asignar al menos 1 pallet validado antes de cerrar el despacho.', 'error');
+        return;
+      }
+
+      desp.guiaDespacho = document.getElementById(`close-guia-${despachoId}`).value;
+      desp.selloContenedor = document.getElementById(`close-sello-${despachoId}`).value;
+      desp.diferencias = document.getElementById(`close-dif-${despachoId}`).value;
+      desp.estado = 'Cerrado';
+      desp.retrasado = false;
+
+      // Actualizar estado de pallets a Despachado (HU-18)
+      desp.palletsAsignados.forEach(pid => {
+        const p = state.pallets.find(x => x.id === pid);
+        if (p) {
+          p.estado = 'Despachado';
+          p.movimientos.push({ fecha: nowStr(), origen: p.ubicacion, destino: `Despachado (${desp.id})`, usuario: getRoleLabel() });
+          p.ubicacion = `En Tránsito (${desp.destino})`;
+        }
+      });
+
+      logAudit('HU-18 Cierre Despacho', `Despacho ${despachoId} cerrado con Guía ${desp.guiaDespacho} y Sello ${desp.selloContenedor}`);
+      saveState();
+      showToast(`Despacho ${despachoId} confirmado y cerrado. Inventario actualizado.`);
+      renderAll();
+    }
+
+    // HU-21 Exportar CSV real
+    function exportReportCSV(tab) {
+      let rows = [['ID', 'Detalle', 'Metrica', 'Estado']];
+      if (tab === 'recepcion' || tab === 'calidad') {
+        state.lotes.forEach(l => rows.push([l.id, `${l.especie} ${l.variedad}`, `${l.pesoNetoKg} kg`, l.estadoCalidad]));
+      } else if (tab === 'produccion') {
+        state.ordenes.forEach(o => rows.push([o.id, `Lote ${o.loteId}`, `${o.cajasProducidas} cajas (${o.rendimientoPct}%)`, o.estado]));
+      } else if (tab === 'pallets') {
+        state.pallets.forEach(p => rows.push([p.id, `${p.especie} ${p.ubicacion}`, `${p.cajas} cajas`, p.estado]));
+      } else if (tab === 'materiales') {
+        state.materiales.forEach(m => rows.push([m.id, m.nombre, `${m.stock} ${m.unidad}`, m.stock < m.stockMinimo ? 'Bajo Stock' : 'OK']));
+      } else {
+        state.despachos.forEach(d => rows.push([d.id, d.destino, `${d.palletsAsignados.length}/${d.palletsRequeridos}`, d.estado]));
+      }
+
+      const csvContent = 'data:text/csv;charset=utf-8,' + rows.map(r => r.join(';')).join('\n');
+      const link = document.createElement('a');
+      link.setAttribute('href', encodeURI(csvContent));
+      link.setAttribute('download', `SITF_Informe_${tab}_${new Date().toISOString().slice(0,10)}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      logAudit('HU-21 Informes', `Exportación CSV de módulo ${tab}`);
+      showToast(`Informe CSV (${tab}) descargado correctamente.`);
+    }
+
+    // HU-23 Huerto Offline
+    function registrarHuertoOffline(e) {
+      e.preventDefault();
+      const [especie, variedad] = document.getElementById('off-esp').value.split('|');
+      const bins = Number(document.getElementById('off-bins').value);
+      const localId = `OFF-${101 + state.offlineQueue.length}`;
+
+      state.offlineQueue.unshift({
+        localId,
+        fechaCaptura: nowStr(),
+        productorId: document.getElementById('off-prd').value,
+        predioId: document.getElementById('off-pre').value,
+        especie,
+        variedad,
+        bins,
+        pesoEstimadoKg: bins * 370,
+        operario: getRoleLabel(),
+        estadoSync: 'Pendiente',
+        conflicto: false
+      });
+
+      saveState();
+      updateConnectionUI();
+      showToast(`Registro ${localId} guardado localmente (${state.isOnline ? 'listo para sincronizar' : 'en cola Offline'}).`, 'info');
+      renderMain();
+    }
+
+    function resolverConflictoOffline(localId) {
+      const item = state.offlineQueue.find(q => q.localId === localId);
+      if (!item) return;
+      item.bins = Math.min(item.bins, 40);
+      item.pesoEstimadoKg = item.bins * 370;
+      item.conflicto = false;
+      item.estadoSync = 'Pendiente';
+      saveState();
+      syncOfflineQueue();
+    }
+
+    // =========================================================================
+    // 9. RENDERIZADO GLOBAL
+    // =========================================================================
+    function renderMain() {
+      const main = document.getElementById('main-content');
+      const mod = state.currentModule;
+
+      if (mod === 'dashboard') main.innerHTML = viewDashboard();
+      else if (mod === 'maestros') main.innerHTML = viewMaestros();
+      else if (mod === 'recepcion') main.innerHTML = viewRecepcion();
+      else if (mod === 'calidad') main.innerHTML = viewCalidad();
+      else if (mod === 'produccion') main.innerHTML = viewProduccion();
+      else if (mod === 'pallets') main.innerHTML = viewPallets();
+      else if (mod === 'materiales') main.innerHTML = viewMateriales();
+      else if (mod === 'despachos') main.innerHTML = viewDespachos();
+      else if (mod === 'trazabilidad') main.innerHTML = viewTrazabilidad();
+      else if (mod === 'informes') main.innerHTML = viewInformes();
+      else if (mod === 'exportador') main.innerHTML = viewExportador();
+      else if (mod === 'campo') main.innerHTML = viewCampoOffline();
+    }
+
+    function renderAll() {
+      const alerts = computeAlerts();
+      document.getElementById('alert-badge').textContent = alerts.length;
+      document.getElementById('role-selector').value = state.currentRole;
+      updateConnectionUI();
+      renderSidebar();
+      renderGuiaTable();
+      renderMain();
+    }
+
+    window.onload = function() {
+      renderAll();
+    };
+  </script>
+</body>
+</html>
